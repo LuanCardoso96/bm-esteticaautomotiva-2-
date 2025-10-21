@@ -1,15 +1,16 @@
-import React from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { 
-  Sparkles, Shield, Star, Award, Clock, Info, CheckCircle2, Calendar
+  Sparkles, Star, Award, Clock, Info, CheckCircle2, Calendar
 } from "lucide-react";
+import { getServicos } from "@/services/firebaseServices";
 
-// Serviços atualizados
-const mockServicos = [
+// Serviços padrão como fallback
+const defaultServicos = [
   { 
     id: 1, 
     nome: "Polimento Comercial", 
@@ -65,6 +66,42 @@ const mockServicos = [
 
 export default function Servicos() {
   const navigate = useNavigate();
+  const [servicos, setServicos] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchServicos = async () => {
+      try {
+        const result = await getServicos();
+        if (result.success && result.data.length > 0) {
+          // Filtrar apenas serviços ativos
+          const servicosAtivos = result.data.filter(s => s.ativo);
+          setServicos(servicosAtivos);
+        } else {
+          // Se não houver serviços no Firestore, usa os padrões
+          setServicos(defaultServicos);
+        }
+      } catch (error) {
+        console.error("Erro ao buscar serviços:", error);
+        setServicos(defaultServicos);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchServicos();
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-slate-900 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-gold mx-auto mb-4"></div>
+          <p className="text-white text-xl">Carregando serviços...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-slate-900 py-24 px-4 relative overflow-hidden">
@@ -110,7 +147,7 @@ export default function Servicos() {
 
         {/* Services Grid */}
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 mb-16">
-          {mockServicos.map((servico, index) => (
+          {servicos.map((servico, index) => (
             <motion.div
               key={servico.id}
               initial={{ opacity: 0, y: 50 }}
@@ -184,14 +221,14 @@ export default function Servicos() {
                 </CardContent>
               </Card>
             </motion.div>
-          ))}
-        </div>
+            ))}
+          </div>
 
         {/* Important Notice */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
+                <motion.div
+                  initial={{ opacity: 0, y: 30 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
           className="bg-gradient-to-br from-blue-900/80 to-slate-800/80 backdrop-blur-xl border-2 border-blue-400/40 rounded-2xl p-8 shadow-2xl"
         >
           <div className="flex items-start gap-4">
@@ -217,15 +254,15 @@ export default function Servicos() {
                   <span>Tire suas dúvidas diretamente com nosso profissional durante a aplicação.</span>
                 </p>
               </div>
-            </div>
-          </div>
+                    </div>
+                  </div>
         </motion.div>
 
         {/* CTA Section */}
-        <motion.div
+                      <motion.div
           initial={{ opacity: 0, y: 50 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
+                        whileInView={{ opacity: 1, y: 0 }}
+                        viewport={{ once: true }}
           transition={{ duration: 0.8 }}
           className="mt-16 text-center"
         >

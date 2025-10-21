@@ -14,19 +14,12 @@ import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { motion } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
-import { createAgendamento } from "@/services/firebaseServices";
-
-// Mock services - sincronizados com a página de Serviços
-const mockServicos = [
-  { id: 1, nome: "Polimento Comercial", descricao: "Polimento básico para revitalizar o brilho da pintura", preco_base: 500, ativo: true },
-  { id: 2, nome: "Polimento Técnico", descricao: "Polimento profissional avançado com remoção de imperfeições", preco_base: 1200, ativo: true, destaque: true },
-  { id: 3, nome: "Vitrificação", descricao: "Proteção cerâmica de alta performance para sua pintura", preco_base: 1200, ativo: true, destaque: true },
-  { id: 4, nome: "Cristalização / Proteção", descricao: "Proteção de pintura com durabilidade de até 8 meses", preco_base: 250, ativo: true },
-  { id: 5, nome: "Enceramento Profissional", descricao: "Aplicação profissional de cera premium", preco_base: 250, ativo: true },
-];
+import { createAgendamento, getServicos } from "@/services/firebaseServices";
 
 export default function Agendamento() {
   const { user } = useAuth();
+  const [servicos, setServicos] = React.useState([]);
+  const [loadingServicos, setLoadingServicos] = React.useState(true);
   const [selectedDate, setSelectedDate] = React.useState(null);
   const [selectedHorario, setSelectedHorario] = React.useState("");
   const [selectedServicos, setSelectedServicos] = React.useState([]);
@@ -39,6 +32,27 @@ export default function Agendamento() {
   const [success, setSuccess] = React.useState(false);
   const [error, setError] = React.useState("");
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+
+  // Buscar serviços do Firestore
+  React.useEffect(() => {
+    const fetchServicos = async () => {
+      try {
+        const result = await getServicos();
+        if (result.success && result.data.length > 0) {
+          // Filtrar apenas serviços ativos
+          const servicosAtivos = result.data.filter(s => s.ativo);
+          setServicos(servicosAtivos);
+        }
+      } catch (error) {
+        console.error("Erro ao buscar serviços:", error);
+        setError("Erro ao carregar serviços. Tente novamente mais tarde.");
+      } finally {
+        setLoadingServicos(false);
+      }
+    };
+
+    fetchServicos();
+  }, []);
 
   const horariosDisponiveis = [
     "08:00", "09:00", "10:00", "11:00", "12:00", 
@@ -82,19 +96,19 @@ export default function Agendamento() {
     try {
       const agendamentoData = {
         cliente_uid: user.uid,
-        cliente_email: user.email,
+      cliente_email: user.email,
         cliente_nome: user.full_name || user.email.split('@')[0],
         servicos_ids: selectedServicos.map(s => s.servico_id),
-        servicos: selectedServicos,
-        veiculo_modelo: veiculoInfo.modelo,
-        veiculo_placa: veiculoInfo.placa,
-        veiculo_cor: veiculoInfo.cor,
+      servicos: selectedServicos,
+      veiculo_modelo: veiculoInfo.modelo,
+      veiculo_placa: veiculoInfo.placa,
+      veiculo_cor: veiculoInfo.cor,
         data: selectedDate.toISOString(),
         data_formatada: format(selectedDate, "dd/MM/yyyy", { locale: ptBR }),
         horario: selectedHorario,
         observacoes: observacoes,
         valor_total: valorTotal,
-        desconto_aplicado: descontoAplicado,
+      desconto_aplicado: descontoAplicado,
         valor_final: valorFinal,
         status: 'pendente'
       };
@@ -170,8 +184,8 @@ export default function Agendamento() {
               <Check className="h-6 w-6 text-green-400" />
               <AlertDescription className="text-white font-semibold text-lg">
                 ✨ Agendamento realizado com sucesso! Você receberá um email de confirmação.
-              </AlertDescription>
-            </Alert>
+            </AlertDescription>
+          </Alert>
           </motion.div>
         )}
 
@@ -183,9 +197,9 @@ export default function Agendamento() {
             <Alert className="mb-8 bg-gradient-to-r from-red-500/20 to-rose-500/20 border-2 border-red-500 backdrop-blur-xl shadow-2xl">
               <AlertCircle className="h-6 w-6 text-red-400" />
               <AlertDescription className="text-white font-semibold text-lg">
-                {error}
-              </AlertDescription>
-            </Alert>
+              {error}
+            </AlertDescription>
+          </Alert>
           </motion.div>
         )}
 
@@ -205,18 +219,29 @@ export default function Agendamento() {
                     </div>
                     Selecione os Serviços
                   </CardTitle>
-                </CardHeader>
-                <CardContent className="pt-6">
-                  <div className="grid md:grid-cols-2 gap-4">
-                    {mockServicos.map((servico, index) => (
+              </CardHeader>
+              <CardContent className="pt-6">
+                  {loadingServicos ? (
+                    <div className="text-center py-8">
+                      <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-gold mx-auto mb-4"></div>
+                      <p className="text-white">Carregando serviços...</p>
+                    </div>
+                  ) : servicos.length === 0 ? (
+                    <div className="text-center py-8">
+                      <p className="text-white text-lg mb-2">Nenhum serviço disponível no momento.</p>
+                      <p className="text-gray-400">Entre em contato conosco para mais informações.</p>
+                    </div>
+                  ) : (
+                <div className="grid md:grid-cols-2 gap-4">
+                      {servicos.map((servico, index) => (
                       <motion.div
-                        key={servico.id}
+                      key={servico.id}
                         initial={{ opacity: 0, scale: 0.9 }}
                         animate={{ opacity: 1, scale: 1 }}
                         transition={{ delay: 0.3 + index * 0.1 }}
-                        onClick={() => toggleServico(servico)}
+                      onClick={() => toggleServico(servico)}
                         className={`relative p-5 rounded-xl border-2 cursor-pointer transition-all duration-300 ${
-                          selectedServicos.find(s => s.servico_id === servico.id)
+                        selectedServicos.find(s => s.servico_id === servico.id)
                             ? 'border-gold bg-gradient-to-br from-gold/25 to-yellow-500/25 shadow-xl shadow-gold/20 scale-105'
                             : 'border-white/30 bg-slate-700/50 hover:border-gold/50 hover:bg-slate-700/70'
                         }`}
@@ -227,26 +252,27 @@ export default function Agendamento() {
                             TOP
                           </div>
                         )}
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="flex-1">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex-1">
                             <h3 className="font-bold text-white mb-2 text-lg">{servico.nome}</h3>
                             <p className="text-sm text-gray-300 mb-3 line-clamp-2 leading-relaxed">{servico.descricao}</p>
-                            {servico.preco_base && (
+                          {servico.preco_base && (
                               <Badge className="bg-gradient-to-r from-gold to-yellow-600 text-black font-bold text-sm px-3 py-1">
                                 A partir de R$ {servico.preco_base.toFixed(2)}
-                              </Badge>
-                            )}
-                          </div>
-                          <Checkbox 
-                            checked={!!selectedServicos.find(s => s.servico_id === servico.id)}
-                            className="border-gold data-[state=checked]:bg-gold data-[state=checked]:text-black mt-1 w-6 h-6"
-                          />
+                            </Badge>
+                          )}
                         </div>
+                        <Checkbox 
+                          checked={!!selectedServicos.find(s => s.servico_id === servico.id)}
+                            className="border-gold data-[state=checked]:bg-gold data-[state=checked]:text-black mt-1 w-6 h-6"
+                        />
+                      </div>
                       </motion.div>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
+                  ))}
+                </div>
+                  )}
+              </CardContent>
+            </Card>
             </motion.div>
 
             {/* PASSO 2 - Informações do Veículo */}
@@ -263,56 +289,56 @@ export default function Agendamento() {
                     </div>
                     Informações do Veículo
                   </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4 pt-6">
-                  <div>
+              </CardHeader>
+              <CardContent className="space-y-4 pt-6">
+                <div>
                     <Label htmlFor="modelo" className="text-white font-semibold text-base flex items-center gap-2">
                       <Car className="w-4 h-4 text-gold" />
                       Modelo do Veículo *
                     </Label>
-                    <Input
-                      id="modelo"
-                      placeholder="Ex: Honda Civic 2020"
-                      value={veiculoInfo.modelo}
-                      onChange={(e) => setVeiculoInfo({...veiculoInfo, modelo: e.target.value})}
+                  <Input
+                    id="modelo"
+                    placeholder="Ex: Honda Civic 2020"
+                    value={veiculoInfo.modelo}
+                    onChange={(e) => setVeiculoInfo({...veiculoInfo, modelo: e.target.value})}
                       className="bg-slate-700/60 border-white/30 text-white placeholder:text-gray-400 mt-2 focus:border-gold h-12"
-                    />
-                  </div>
-                  <div className="grid md:grid-cols-2 gap-4">
-                    <div>
+                  />
+                </div>
+                <div className="grid md:grid-cols-2 gap-4">
+                  <div>
                       <Label htmlFor="placa" className="text-white font-semibold text-base">Placa</Label>
-                      <Input
-                        id="placa"
-                        placeholder="ABC-1234"
-                        value={veiculoInfo.placa}
-                        onChange={(e) => setVeiculoInfo({...veiculoInfo, placa: e.target.value})}
+                    <Input
+                      id="placa"
+                      placeholder="ABC-1234"
+                      value={veiculoInfo.placa}
+                      onChange={(e) => setVeiculoInfo({...veiculoInfo, placa: e.target.value})}
                         className="bg-slate-700/60 border-white/30 text-white placeholder:text-gray-400 mt-2 focus:border-gold h-12"
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="cor" className="text-white font-semibold text-base">Cor</Label>
-                      <Input
-                        id="cor"
-                        placeholder="Preto"
-                        value={veiculoInfo.cor}
-                        onChange={(e) => setVeiculoInfo({...veiculoInfo, cor: e.target.value})}
-                        className="bg-slate-700/60 border-white/30 text-white placeholder:text-gray-400 mt-2 focus:border-gold h-12"
-                      />
-                    </div>
+                    />
                   </div>
                   <div>
-                    <Label htmlFor="obs" className="text-white font-semibold text-base">Observações</Label>
-                    <Textarea
-                      id="obs"
-                      placeholder="Alguma observação especial sobre o veículo?"
-                      value={observacoes}
-                      onChange={(e) => setObservacoes(e.target.value)}
-                      className="bg-slate-700/60 border-white/30 text-white placeholder:text-gray-400 mt-2 focus:border-gold"
-                      rows={4}
+                      <Label htmlFor="cor" className="text-white font-semibold text-base">Cor</Label>
+                    <Input
+                      id="cor"
+                      placeholder="Preto"
+                      value={veiculoInfo.cor}
+                      onChange={(e) => setVeiculoInfo({...veiculoInfo, cor: e.target.value})}
+                        className="bg-slate-700/60 border-white/30 text-white placeholder:text-gray-400 mt-2 focus:border-gold h-12"
                     />
                   </div>
-                </CardContent>
-              </Card>
+                </div>
+                <div>
+                    <Label htmlFor="obs" className="text-white font-semibold text-base">Observações</Label>
+                  <Textarea
+                    id="obs"
+                      placeholder="Alguma observação especial sobre o veículo?"
+                    value={observacoes}
+                    onChange={(e) => setObservacoes(e.target.value)}
+                      className="bg-slate-700/60 border-white/30 text-white placeholder:text-gray-400 mt-2 focus:border-gold"
+                      rows={4}
+                  />
+                </div>
+              </CardContent>
+            </Card>
             </motion.div>
           </div>
 
@@ -331,51 +357,51 @@ export default function Agendamento() {
                     </div>
                     Data e Horário
                   </CardTitle>
-                </CardHeader>
+              </CardHeader>
                 <CardContent className="pt-6 space-y-6">
-                  <div>
+                <div>
                     <Label className="text-white font-semibold text-base mb-3 flex items-center gap-2">
                       <CalendarIcon className="w-4 h-4 text-gold" />
                       Escolha a Data
                     </Label>
-                    <Calendar
-                      mode="single"
-                      selected={selectedDate}
-                      onSelect={(date) => {
-                        setSelectedDate(date);
-                        setSelectedHorario("");
-                      }}
-                      locale={ptBR}
-                      disabled={(date) => date < new Date()}
+                  <Calendar
+                    mode="single"
+                    selected={selectedDate}
+                    onSelect={(date) => {
+                      setSelectedDate(date);
+                      setSelectedHorario("");
+                    }}
+                    locale={ptBR}
+                    disabled={(date) => date < new Date()}
                       className="rounded-xl border-2 border-white/30 bg-slate-700/60 text-white"
-                    />
-                  </div>
+                  />
+                </div>
 
-                  {selectedDate && (
+                {selectedDate && (
                     <motion.div
                       initial={{ opacity: 0, y: 20 }}
                       animate={{ opacity: 1, y: 0 }}
                     >
                       <Label className="text-white font-semibold text-base mb-3 flex items-center gap-2">
                         <Clock className="w-4 h-4 text-gold" />
-                        Escolha o Horário
-                      </Label>
-                      <Select value={selectedHorario} onValueChange={setSelectedHorario}>
+                      Escolha o Horário
+                    </Label>
+                    <Select value={selectedHorario} onValueChange={setSelectedHorario}>
                         <SelectTrigger className="bg-slate-700/60 border-white/30 text-white font-medium h-12 focus:border-gold">
-                          <SelectValue placeholder="Selecione um horário" />
-                        </SelectTrigger>
+                        <SelectValue placeholder="Selecione um horário" />
+                      </SelectTrigger>
                         <SelectContent className="bg-slate-800 border-white/30">
                           {horariosDisponiveis.map(horario => (
                             <SelectItem key={horario} value={horario} className="text-white hover:bg-slate-700">
                               {horario}
                             </SelectItem>
                           ))}
-                        </SelectContent>
-                      </Select>
+                      </SelectContent>
+                    </Select>
                     </motion.div>
-                  )}
-                </CardContent>
-              </Card>
+                )}
+              </CardContent>
+            </Card>
             </motion.div>
 
             {/* Resumo do Agendamento */}
@@ -388,30 +414,30 @@ export default function Agendamento() {
                 <CardHeader className="bg-gradient-to-r from-gold/30 to-yellow-500/30 border-b border-gold/30">
                   <CardTitle className="text-white flex items-center gap-3 text-2xl font-bold">
                     <Sparkles className="w-6 h-6 text-gold" />
-                    Resumo do Agendamento
-                  </CardTitle>
-                </CardHeader>
+                  Resumo do Agendamento
+                </CardTitle>
+              </CardHeader>
                 <CardContent className="space-y-6 pt-6">
-                  <div>
+                <div>
                     <p className="text-sm text-gray-200 mb-3 font-semibold flex items-center gap-2">
                       <Check className="w-4 h-4 text-gold" />
                       Serviços Selecionados:
                     </p>
-                    {selectedServicos.length === 0 ? (
+                  {selectedServicos.length === 0 ? (
                       <p className="text-gray-400 italic text-sm bg-slate-800/50 p-3 rounded-lg border border-white/20">Nenhum serviço selecionado</p>
-                    ) : (
+                  ) : (
                       <ul className="space-y-2">
-                        {selectedServicos.map(s => (
+                      {selectedServicos.map(s => (
                           <li key={s.servico_id} className="text-white text-base font-medium flex items-center gap-2 bg-slate-800/60 p-3 rounded-lg border border-white/20">
                             <Star className="w-4 h-4 text-gold flex-shrink-0" />
                             {s.nome}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
 
-                  {selectedDate && selectedHorario && (
+                {selectedDate && selectedHorario && (
                     <motion.div
                       initial={{ opacity: 0, scale: 0.9 }}
                       animate={{ opacity: 1, scale: 1 }}
@@ -422,42 +448,42 @@ export default function Agendamento() {
                         Data e Horário:
                       </p>
                       <p className="text-white font-bold text-lg">
-                        {format(selectedDate, "dd 'de' MMMM 'de' yyyy", { locale: ptBR })}
-                      </p>
+                      {format(selectedDate, "dd 'de' MMMM 'de' yyyy", { locale: ptBR })}
+                    </p>
                       <p className="text-gold font-bold text-2xl mt-1">{selectedHorario}</p>
                     </motion.div>
-                  )}
+                )}
 
-                  {selectedServicos.length > 0 && (
+                {selectedServicos.length > 0 && (
                     <div className="pt-4 border-t-2 border-gold/30">
                       <div className="flex justify-between mb-3 text-lg">
                         <span className="text-gray-200 font-semibold">Subtotal:</span>
                         <span className="text-white font-bold">R$ {valorTotal.toFixed(2)}</span>
-                      </div>
-                      {descontoAplicado > 0 && (
+                    </div>
+                    {descontoAplicado > 0 && (
                         <div className="flex justify-between mb-3 text-green-400">
-                          <span className="font-semibold">Desconto ({descontoAplicado}%):</span>
-                          <span className="font-bold">-R$ {(valorTotal - valorFinal).toFixed(2)}</span>
-                        </div>
-                      )}
+                        <span className="font-semibold">Desconto ({descontoAplicado}%):</span>
+                        <span className="font-bold">-R$ {(valorTotal - valorFinal).toFixed(2)}</span>
+                      </div>
+                    )}
                       <div className="flex justify-between text-2xl font-bold pt-3 border-t-2 border-gold">
                         <span className="text-white">Total:</span>
-                        <span className="text-gold">R$ {valorFinal.toFixed(2)}</span>
-                      </div>
+                      <span className="text-gold">R$ {valorFinal.toFixed(2)}</span>
                     </div>
-                  )}
+                  </div>
+                )}
 
-                  <Button
-                    onClick={handleSubmit}
+                <Button
+                  onClick={handleSubmit}
                     disabled={!selectedDate || !selectedHorario || selectedServicos.length === 0 || !veiculoInfo.modelo || isSubmitting}
                     className="w-full bg-gradient-to-r from-gold to-yellow-600 text-black hover:from-yellow-600 hover:to-gold font-bold text-lg py-7 shadow-2xl disabled:opacity-50 disabled:cursor-not-allowed hover:scale-105 transition-all"
-                  >
+                >
                     <Check className="w-6 h-6 mr-2" />
                     {isSubmitting ? "Agendando..." : "Confirmar Agendamento"}
                     <Sparkles className="w-6 h-6 ml-2" />
-                  </Button>
-                </CardContent>
-              </Card>
+                </Button>
+              </CardContent>
+            </Card>
             </motion.div>
           </div>
         </div>

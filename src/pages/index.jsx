@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Layout from "./Layout.jsx";
 import PublicHeader from "../components/PublicHeader.jsx";
 import LoginModal from "../components/LoginModal.jsx";
@@ -16,7 +16,7 @@ import Portfolio from "./Portfolio";
 import Projetos from "./Projetos";
 import Depoimentos from "./Depoimentos";
 
-import { BrowserRouter as Router, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 
 const PAGES = {
@@ -50,9 +50,27 @@ function _getCurrentPage(url) {
 // Create a wrapper component that uses useLocation inside the Router context
 function PagesContent() {
     const location = useLocation();
+    const navigate = useNavigate();
     const currentPage = _getCurrentPage(location.pathname);
-    const { isAuthenticated, isLoading } = useAuth();
+    const { isAuthenticated, isLoading, isAdmin } = useAuth();
     const [showLoginModal, setShowLoginModal] = useState(false);
+    
+    // Redirecionar após login
+    useEffect(() => {
+      if (isAuthenticated && !isLoading) {
+        const publicPages = ['/', '/portfolio', '/projetos', '/depoimentos', '/home'];
+        const currentPath = location.pathname.toLowerCase();
+        
+        // Se está em uma página pública e acabou de logar, redireciona
+        if (publicPages.includes(currentPath)) {
+          if (isAdmin) {
+            navigate('/AdminDashboard');
+          } else {
+            navigate('/Servicos');
+          }
+        }
+      }
+    }, [isAuthenticated, isLoading, isAdmin, location.pathname, navigate]);
     
     // Loading state
     if (isLoading) {
@@ -67,7 +85,7 @@ function PagesContent() {
     }
     
     // Páginas públicas (não requerem login)
-    const publicPages = ['/', '/portfolio', '/projetos', '/depoimentos'];
+    const publicPages = ['/', '/portfolio', '/projetos', '/depoimentos', '/home'];
     const isPublicPage = publicPages.includes(location.pathname.toLowerCase());
     
     // Se não está logado e está em página pública, usa header público
