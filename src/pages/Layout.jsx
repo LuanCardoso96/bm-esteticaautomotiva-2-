@@ -23,19 +23,10 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/contexts/AuthContext";
 
-const ADMIN_EMAIL = "admin@bmestetica.com";
-
 export default function Layout({ children, currentPageName }) {
   const location = useLocation();
-  const { user, logout } = useAuth();
-  const [isAdmin, setIsAdmin] = React.useState(false);
+  const { user, logout, isAdmin } = useAuth();
   const pendingNotifications = [];
-
-  React.useEffect(() => {
-    if (user) {
-      setIsAdmin(user.email === ADMIN_EMAIL);
-    }
-  }, [user]);
 
   const clientNavigation = [
     { title: "Voltar para WebPage", url: "/", icon: Globe },

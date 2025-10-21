@@ -179,21 +179,8 @@ export default function Home() {
               transition={{ duration: 1, delay: 0.5 }}
               className="text-center max-w-4xl"
             >
-              <motion.div
-                initial={{ scale: 0 }}
-                animate={{ scale: 1 }}
-                transition={{ duration: 0.5, delay: 0.3 }}
-                className="inline-block mb-6"
-              >
-                <img 
-                  src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/68f51afc1323bf402418319c/ec62377ec_logo.png" 
-                  alt="BM Logo" 
-                  className="w-32 h-32 mx-auto drop-shadow-2xl"
-                />
-              </motion.div>
-
               <h1 className="text-6xl md:text-8xl font-bold mb-6 text-white drop-shadow-lg">
-                BM Estética Automotiva
+                BM Estética Automotiva & Necocar Details
               </h1>
               <p className="text-2xl md:text-3xl text-blue-300 mb-4 font-semibold">
                 Excelência em Estética Automotiva
@@ -274,7 +261,7 @@ export default function Home() {
             <div className="relative bg-slate-900 rounded-2xl p-3 overflow-hidden">
               <img 
                 src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/68f51afc1323bf402418319c/57670a2b8_ChatGPTImage19_10_202521_34_47.png" 
-                alt="BM Estética Automotiva" 
+                alt="BM Estética Automotiva & Necocar Details" 
                 className="w-full h-auto rounded-xl shadow-2xl group-hover:scale-105 transition-transform duration-700"
               />
               {/* Overlay gradient */}
@@ -338,7 +325,7 @@ export default function Home() {
             viewport={{ once: true }}
             className="text-4xl md:text-5xl font-bold text-center mb-4 text-blue-600"
           >
-            Hall da Fama BM Estética
+            Hall da Fama 
           </motion.h2>
           <p className="text-center text-gray-600 mb-16 text-lg">Nossos clientes mais fiéis e engajados</p>
 

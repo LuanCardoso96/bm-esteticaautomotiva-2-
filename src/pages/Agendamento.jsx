@@ -13,6 +13,8 @@ import { Calendar as CalendarIcon, Check, AlertCircle, Car, Clock, Sparkles, Sta
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { motion } from "framer-motion";
+import { useAuth } from "@/contexts/AuthContext";
+import { createAgendamento } from "@/services/firebaseServices";
 
 // Mock services - sincronizados com a página de Serviços
 const mockServicos = [
@@ -24,8 +26,7 @@ const mockServicos = [
 ];
 
 export default function Agendamento() {
-  const [user] = React.useState({ full_name: "Usuário Demo", email: "demo@example.com" });
-  const [cliente] = React.useState({ desconto_disponivel: 10 });
+  const { user } = useAuth();
   const [selectedDate, setSelectedDate] = React.useState(null);
   const [selectedHorario, setSelectedHorario] = React.useState("");
   const [selectedServicos, setSelectedServicos] = React.useState([]);
@@ -37,6 +38,7 @@ export default function Agendamento() {
   const [observacoes, setObservacoes] = React.useState("");
   const [success, setSuccess] = React.useState(false);
   const [error, setError] = React.useState("");
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
 
   const horariosDisponiveis = [
     "08:00", "09:00", "10:00", "11:00", "12:00", 
@@ -59,7 +61,7 @@ export default function Agendamento() {
   };
 
   const valorTotal = selectedServicos.reduce((sum, s) => sum + s.preco, 0);
-  const descontoAplicado = cliente?.desconto_disponivel || 0;
+  const descontoAplicado = user?.desconto_disponivel || 0;
   const valorFinal = valorTotal * (1 - descontoAplicado / 100);
 
   const handleSubmit = async () => {
@@ -69,26 +71,54 @@ export default function Agendamento() {
       return;
     }
 
-    // Simulate API call
-    console.log("Agendamento criado:", {
-      cliente_email: user.email,
-      cliente_nome: user.full_name,
-      servicos: selectedServicos,
-      veiculo_modelo: veiculoInfo.modelo,
-      data: selectedDate,
-      horario: selectedHorario,
-      valor_final: valorFinal
-    });
+    if (!user) {
+      setError("Você precisa estar logado para agendar.");
+      return;
+    }
 
-    setSuccess(true);
+    setIsSubmitting(true);
     setError("");
-    setSelectedServicos([]);
-    setSelectedDate(null);
-    setSelectedHorario("");
-    setVeiculoInfo({ modelo: "", placa: "", cor: "" });
-    setObservacoes("");
-    
-    setTimeout(() => setSuccess(false), 5000);
+
+    try {
+      const agendamentoData = {
+        cliente_uid: user.uid,
+        cliente_email: user.email,
+        cliente_nome: user.full_name || user.email.split('@')[0],
+        servicos_ids: selectedServicos.map(s => s.servico_id),
+        servicos: selectedServicos,
+        veiculo_modelo: veiculoInfo.modelo,
+        veiculo_placa: veiculoInfo.placa,
+        veiculo_cor: veiculoInfo.cor,
+        data: selectedDate.toISOString(),
+        data_formatada: format(selectedDate, "dd/MM/yyyy", { locale: ptBR }),
+        horario: selectedHorario,
+        observacoes: observacoes,
+        valor_total: valorTotal,
+        desconto_aplicado: descontoAplicado,
+        valor_final: valorFinal,
+        status: 'pendente'
+      };
+
+      const result = await createAgendamento(agendamentoData);
+
+      if (result.success) {
+        setSuccess(true);
+        setSelectedServicos([]);
+        setSelectedDate(null);
+        setSelectedHorario("");
+        setVeiculoInfo({ modelo: "", placa: "", cor: "" });
+        setObservacoes("");
+        
+        setTimeout(() => setSuccess(false), 5000);
+      } else {
+        setError(result.error || "Erro ao criar agendamento. Tente novamente.");
+      }
+    } catch (err) {
+      console.error("Erro ao criar agendamento:", err);
+      setError("Erro inesperado. Tente novamente mais tarde.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -419,11 +449,11 @@ export default function Agendamento() {
 
                   <Button
                     onClick={handleSubmit}
-                    disabled={!selectedDate || !selectedHorario || selectedServicos.length === 0 || !veiculoInfo.modelo}
+                    disabled={!selectedDate || !selectedHorario || selectedServicos.length === 0 || !veiculoInfo.modelo || isSubmitting}
                     className="w-full bg-gradient-to-r from-gold to-yellow-600 text-black hover:from-yellow-600 hover:to-gold font-bold text-lg py-7 shadow-2xl disabled:opacity-50 disabled:cursor-not-allowed hover:scale-105 transition-all"
                   >
                     <Check className="w-6 h-6 mr-2" />
-                    Confirmar Agendamento
+                    {isSubmitting ? "Agendando..." : "Confirmar Agendamento"}
                     <Sparkles className="w-6 h-6 ml-2" />
                   </Button>
                 </CardContent>

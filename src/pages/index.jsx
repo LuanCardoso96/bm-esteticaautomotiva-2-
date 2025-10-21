@@ -51,8 +51,20 @@ function _getCurrentPage(url) {
 function PagesContent() {
     const location = useLocation();
     const currentPage = _getCurrentPage(location.pathname);
-    const { isAuthenticated } = useAuth();
+    const { isAuthenticated, isLoading } = useAuth();
     const [showLoginModal, setShowLoginModal] = useState(false);
+    
+    // Loading state
+    if (isLoading) {
+      return (
+        <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-slate-900 flex items-center justify-center">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-gold mx-auto mb-4"></div>
+            <p className="text-white text-xl">Carregando...</p>
+          </div>
+        </div>
+      );
+    }
     
     // Páginas públicas (não requerem login)
     const publicPages = ['/', '/portfolio', '/projetos', '/depoimentos'];
@@ -63,7 +75,7 @@ function PagesContent() {
       return (
         <>
           <PublicHeader onLoginClick={() => setShowLoginModal(true)} />
-          <LoginModal open={showLoginModal} onClose={() => setShowLoginModal(false)} />
+          <LoginModal isOpen={showLoginModal} onClose={() => setShowLoginModal(false)} />
           <div className="pt-16"> {/* Padding para compensar o header fixo */}
             <Routes>            
               <Route path="/" element={<Home />} />
