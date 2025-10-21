@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { User, Award, Calendar, X } from "lucide-react";
+import { User, Award, Calendar, X, Star, Sparkles, Trophy, Gift, TrendingUp } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { motion } from "framer-motion";
@@ -76,97 +76,157 @@ export default function Perfil() {
   };
 
   return (
-    <div className="min-h-screen bg-white py-12 px-4">
-      <div className="max-w-7xl mx-auto">
+    <div className="min-h-screen bg-gradient-to-br from-slate-800 via-blue-800 to-slate-800 py-24 px-4 relative overflow-hidden">
+      {/* Decorative Elements */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute top-0 right-1/4 w-96 h-96 bg-blue-500/20 rounded-full blur-3xl animate-pulse"></div>
+        <div className="absolute bottom-0 left-1/4 w-96 h-96 bg-purple-500/20 rounded-full blur-3xl animate-pulse delay-1000"></div>
+        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-gradient-to-r from-gold/10 to-yellow-500/10 rounded-full blur-3xl"></div>
+      </div>
+
+      <div className="max-w-7xl mx-auto relative z-10">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="text-center mb-12"
+          className="text-center mb-16"
         >
-          <h1 className="text-5xl font-bold mb-4 text-gold">Meu Perfil</h1>
-          <p className="text-xl text-gray-700">
-            Acompanhe seu histórico e recompensas
+          <motion.div
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+            transition={{ type: "spring", stiffness: 200, delay: 0.2 }}
+            className="inline-flex items-center gap-2 bg-gradient-to-r from-gold/20 to-yellow-500/20 px-6 py-2 rounded-full border border-gold/30 mb-6"
+          >
+            <Trophy className="w-5 h-5 text-gold" />
+            <span className="text-gold font-semibold text-sm tracking-wider uppercase">Área do Cliente VIP</span>
+          </motion.div>
+
+          <h1 className="text-6xl md:text-7xl font-bold mb-6 bg-gradient-to-r from-white via-blue-100 to-white bg-clip-text text-transparent drop-shadow-2xl">
+            Meu Perfil
+          </h1>
+          <p className="text-xl md:text-2xl text-gray-300 max-w-3xl mx-auto leading-relaxed">
+            Acompanhe seu histórico, recompensas e benefícios exclusivos
           </p>
+
+          {/* Decorative Line */}
+          <motion.div 
+            initial={{ width: 0 }}
+            animate={{ width: "100%" }}
+            transition={{ duration: 1, delay: 0.5 }}
+            className="h-px bg-gradient-to-r from-transparent via-gold to-transparent mx-auto mt-8 max-w-md"
+          />
         </motion.div>
 
-        <div className="grid lg:grid-cols-3 gap-6 mb-8">
+        <div className="grid lg:grid-cols-3 gap-8 mb-12">
           <PerfilInfo user={user} cliente={cliente} />
           
-          <Card className="bg-white border-2 border-gold shadow-lg">
-            <CardHeader>
-              <CardTitle className="text-gold flex items-center gap-2 font-bold">
-                <Award className="w-5 h-5" />
-                Pontos de Fidelidade
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-center">
-                <p className="text-6xl font-bold text-gold mb-2">
-                  {cliente?.pontos_fidelidade || 0}
-                </p>
-                <p className="text-gray-700 font-semibold">pontos acumulados</p>
-              </div>
-            </CardContent>
-          </Card>
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2 }}
+          >
+            <Card className="bg-gradient-to-br from-gold/25 to-yellow-500/25 backdrop-blur-xl border-2 border-gold shadow-2xl h-full">
+              <CardHeader className="border-b border-gold/30">
+                <CardTitle className="text-white flex items-center gap-3 font-bold text-xl">
+                  <div className="bg-gradient-to-r from-gold to-yellow-600 p-2 rounded-lg">
+                    <Trophy className="w-6 h-6 text-black" />
+                  </div>
+                  Pontos de Fidelidade
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="pt-6">
+                <div className="text-center">
+                  <motion.p 
+                    initial={{ scale: 0 }}
+                    animate={{ scale: 1 }}
+                    transition={{ type: "spring", delay: 0.4 }}
+                    className="text-7xl font-bold text-gold mb-3 drop-shadow-2xl"
+                  >
+                    {cliente?.pontos_fidelidade || 0}
+                  </motion.p>
+                  <p className="text-white font-semibold text-lg">pontos acumulados</p>
+                  <div className="mt-6 pt-6 border-t border-gold/30">
+                    <div className="flex items-center justify-center gap-2 text-sm text-gray-200">
+                      <TrendingUp className="w-4 h-4 text-green-400" />
+                      <span>Continue acumulando e ganhe descontos!</span>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </motion.div>
 
           <CodigoIndicacao cliente={cliente} />
         </div>
 
-        <Tabs defaultValue="historico" className="space-y-6">
-          <TabsList className="bg-gray-100 border-2 border-gray-200">
+        <Tabs defaultValue="historico" className="space-y-8">
+          <TabsList className="bg-gradient-to-r from-slate-800/80 to-blue-800/80 backdrop-blur-xl border-2 border-white/20 p-1.5 shadow-xl">
             <TabsTrigger 
               value="historico" 
-              className="data-[state=active]:bg-gold data-[state=active]:text-black text-gray-700"
+              className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-gold data-[state=active]:to-yellow-600 data-[state=active]:text-black data-[state=active]:shadow-lg text-white font-semibold px-6 py-3 rounded-lg transition-all"
             >
-              <Calendar className="w-4 h-4 mr-2" />
+              <Calendar className="w-5 h-5 mr-2" />
               Histórico
             </TabsTrigger>
             <TabsTrigger 
               value="agendamentos" 
-              className="data-[state=active]:bg-gold data-[state=active]:text-black text-gray-700"
+              className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-gold data-[state=active]:to-yellow-600 data-[state=active]:text-black data-[state=active]:shadow-lg text-white font-semibold px-6 py-3 rounded-lg transition-all"
             >
-              <Calendar className="w-4 h-4 mr-2" />
+              <Calendar className="w-5 h-5 mr-2" />
               Agendamentos
             </TabsTrigger>
           </TabsList>
 
           <TabsContent value="historico">
-            <div className="grid md:grid-cols-2 gap-6">
-              {historico.map((item) => (
-                <Card key={item.id} className="bg-white border-2 border-gray-200 shadow-md">
-                  <CardHeader>
-                    <div className="flex justify-between items-start">
-                      <CardTitle className="text-gold">
-                        {format(new Date(item.data_conclusao), "dd 'de' MMMM 'de' yyyy", { locale: ptBR })}
-                      </CardTitle>
-                      <Badge className="bg-green-600 text-white font-bold">
-                        +{item.pontos_ganhos || 0} pts
-                      </Badge>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div>
-                      <p className="text-sm text-gray-600 mb-2 font-medium">Serviços:</p>
-                      <ul className="space-y-1">
-                        {item.servicos_realizados?.map((s, i) => (
-                          <li key={i} className="text-black text-sm font-medium">• {s}</li>
-                        ))}
-                      </ul>
-                    </div>
+            <div className="grid md:grid-cols-2 gap-8">
+              {historico.map((item, index) => (
+                <motion.div
+                  key={item.id}
+                  initial={{ opacity: 0, y: 30 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: index * 0.1 }}
+                >
+                  <Card className="bg-gradient-to-br from-slate-700/95 to-blue-700/95 backdrop-blur-xl border-2 border-white/30 shadow-2xl hover:scale-105 transition-all duration-300 h-full">
+                    <CardHeader className="border-b border-white/10">
+                      <div className="flex justify-between items-start">
+                        <CardTitle className="text-white text-lg font-bold flex items-center gap-2">
+                          <Star className="w-5 h-5 text-gold" />
+                          {format(new Date(item.data_conclusao), "dd 'de' MMMM 'de' yyyy", { locale: ptBR })}
+                        </CardTitle>
+                        <Badge className="bg-gradient-to-r from-green-500 to-emerald-600 text-white font-bold px-3 py-1.5 shadow-lg">
+                          +{item.pontos_ganhos || 0} pts
+                        </Badge>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="space-y-4 pt-6">
+                      <div>
+                        <p className="text-sm text-gray-300 mb-3 font-semibold flex items-center gap-2">
+                          <Sparkles className="w-4 h-4 text-gold" />
+                          Serviços Realizados:
+                        </p>
+                        <ul className="space-y-2">
+                          {item.servicos_realizados?.map((s, i) => (
+                            <li key={i} className="text-white text-sm font-medium bg-slate-700/50 p-2 rounded-lg border border-white/10">
+                              • {s}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
 
-                    <div>
-                      <p className="text-sm text-gray-600 mb-1">Valor: </p>
-                      <p className="text-black font-bold text-lg">R$ {item.valor_pago?.toFixed(2)}</p>
-                    </div>
-                  </CardContent>
-                </Card>
+                      <div className="pt-4 border-t border-white/10">
+                        <p className="text-sm text-gray-300 mb-1">Valor Pago: </p>
+                        <p className="text-gold font-bold text-2xl">R$ {item.valor_pago?.toFixed(2)}</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </motion.div>
               ))}
               
               {historico.length === 0 && (
-                <Card className="bg-white border-2 border-gray-200 col-span-2 shadow-md">
-                  <CardContent className="py-12 text-center">
-                    <Calendar className="w-16 h-16 mx-auto mb-4 text-gray-400" />
-                    <p className="text-gray-600">Nenhum serviço realizado ainda</p>
+                <Card className="bg-gradient-to-br from-slate-800/95 to-blue-800/95 backdrop-blur-xl border-2 border-white/20 col-span-2 shadow-2xl">
+                  <CardContent className="py-16 text-center">
+                    <Calendar className="w-20 h-20 mx-auto mb-6 text-gray-400" />
+                    <p className="text-gray-300 text-lg">Nenhum serviço realizado ainda</p>
+                    <p className="text-gray-400 text-sm mt-2">Faça seu primeiro agendamento e comece a acumular pontos!</p>
                   </CardContent>
                 </Card>
               )}
@@ -174,46 +234,62 @@ export default function Perfil() {
           </TabsContent>
 
           <TabsContent value="agendamentos">
-            <div className="grid md:grid-cols-2 gap-6">
-              {agendamentos.map((agendamento) => (
-                <Card key={agendamento.id} className="bg-white border-2 border-gray-200 shadow-md">
-                  <CardHeader>
-                    <div className="flex justify-between items-start">
-                      <CardTitle className="text-gold">
-                        {format(new Date(agendamento.data_agendamento), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
-                      </CardTitle>
-                      <Badge className={`${statusColors[agendamento.status]} font-bold`}>
-                        {statusLabels[agendamento.status]}
-                      </Badge>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="space-y-3">
-                    <div>
-                      <p className="text-sm text-gray-600 font-medium">Veículo:</p>
-                      <p className="text-black font-semibold">{agendamento.veiculo_modelo}</p>
-                    </div>
-                    <div>
-                      <p className="text-sm text-gray-600 mb-1 font-medium">Serviços:</p>
-                      <ul className="space-y-1">
-                        {agendamento.servicos?.map((s, i) => (
-                          <li key={i} className="text-black text-sm font-medium">• {s.nome}</li>
-                        ))}
-                      </ul>
-                    </div>
-                    <div className="pt-3 border-t-2 border-gray-200">
-                      <p className="text-gold font-bold text-lg">
-                        Total: R$ {agendamento.valor_total?.toFixed(2)}
-                      </p>
-                    </div>
-                  </CardContent>
-                </Card>
+            <div className="grid md:grid-cols-2 gap-8">
+              {agendamentos.map((agendamento, index) => (
+                <motion.div
+                  key={agendamento.id}
+                  initial={{ opacity: 0, y: 30 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: index * 0.1 }}
+                >
+                  <Card className="bg-gradient-to-br from-slate-700/95 to-blue-700/95 backdrop-blur-xl border-2 border-white/30 shadow-2xl hover:scale-105 transition-all duration-300 h-full">
+                    <CardHeader className="border-b border-white/10">
+                      <div className="flex justify-between items-start">
+                        <CardTitle className="text-white text-lg font-bold flex items-center gap-2">
+                          <Calendar className="w-5 h-5 text-blue-400" />
+                          {format(new Date(agendamento.data_agendamento), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
+                        </CardTitle>
+                        <Badge className={`${statusColors[agendamento.status]} font-bold px-3 py-1.5 shadow-lg`}>
+                          {statusLabels[agendamento.status]}
+                        </Badge>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="space-y-4 pt-6">
+                      <div>
+                        <p className="text-sm text-gray-300 font-medium mb-2">Veículo:</p>
+                        <p className="text-white font-semibold text-lg bg-slate-700/50 p-3 rounded-lg border border-white/10">
+                          {agendamento.veiculo_modelo}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-sm text-gray-300 mb-3 font-semibold flex items-center gap-2">
+                          <Sparkles className="w-4 h-4 text-gold" />
+                          Serviços:
+                        </p>
+                        <ul className="space-y-2">
+                          {agendamento.servicos?.map((s, i) => (
+                            <li key={i} className="text-white text-sm font-medium bg-slate-700/50 p-2 rounded-lg border border-white/10">
+                              • {s.nome}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                      <div className="pt-4 border-t-2 border-white/10">
+                        <p className="text-gold font-bold text-2xl">
+                          Total: R$ {agendamento.valor_total?.toFixed(2)}
+                        </p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </motion.div>
               ))}
 
               {agendamentos.length === 0 && (
-                <Card className="bg-white border-2 border-gray-200 col-span-2 shadow-md">
-                  <CardContent className="py-12 text-center">
-                    <Calendar className="w-16 h-16 mx-auto mb-4 text-gray-400" />
-                    <p className="text-gray-600">Nenhum agendamento encontrado</p>
+                <Card className="bg-gradient-to-br from-slate-800/95 to-blue-800/95 backdrop-blur-xl border-2 border-white/20 col-span-2 shadow-2xl">
+                  <CardContent className="py-16 text-center">
+                    <Calendar className="w-20 h-20 mx-auto mb-6 text-gray-400" />
+                    <p className="text-gray-300 text-lg">Nenhum agendamento encontrado</p>
+                    <p className="text-gray-400 text-sm mt-2">Reserve um horário e transforme seu veículo!</p>
                   </CardContent>
                 </Card>
               )}
@@ -222,12 +298,12 @@ export default function Perfil() {
         </Tabs>
 
         <Dialog open={!!expandedImage} onOpenChange={() => setExpandedImage(null)}>
-          <DialogContent className="max-w-4xl bg-white border-2 border-gold">
+          <DialogContent className="max-w-4xl bg-gradient-to-br from-slate-900 to-blue-900 border-2 border-gold shadow-2xl">
             <Button
               variant="ghost"
               size="icon"
               onClick={() => setExpandedImage(null)}
-              className="absolute top-2 right-2 text-gold hover:text-gold-dark z-50"
+              className="absolute top-2 right-2 text-gold hover:bg-gold/20 hover:text-white z-50 rounded-full"
             >
               <X className="w-6 h-6" />
             </Button>
@@ -235,7 +311,7 @@ export default function Perfil() {
               <img 
                 src={expandedImage} 
                 alt="Ampliada" 
-                className="w-full h-auto max-h-[80vh] object-contain rounded-lg"
+                className="w-full h-auto max-h-[80vh] object-contain rounded-xl shadow-2xl"
               />
             )}
           </DialogContent>
