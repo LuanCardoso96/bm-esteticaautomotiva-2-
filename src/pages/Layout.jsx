@@ -3,7 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { 
   Home, Calendar, User, Settings, Bell, LogOut, 
-  LayoutDashboard, Users, ClipboardList 
+  LayoutDashboard, Users, ClipboardList, Globe 
 } from "lucide-react";
 import {
   Sidebar,
@@ -38,7 +38,7 @@ export default function Layout({ children, currentPageName }) {
   }, [user]);
 
   const clientNavigation = [
-    { title: "Início", url: createPageUrl("Home"), icon: Home },
+    { title: "Voltar para WebPage", url: "/", icon: Globe },
     { title: "Serviços", url: createPageUrl("Servicos"), icon: ClipboardList },
     { title: "Agendar", url: createPageUrl("Agendamento"), icon: Calendar },
     { title: "Meu Perfil", url: createPageUrl("Perfil"), icon: User },
