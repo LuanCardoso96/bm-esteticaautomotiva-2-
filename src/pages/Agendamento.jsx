@@ -9,12 +9,23 @@ import { Calendar } from "@/components/ui/calendar";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Calendar as CalendarIcon, Check, AlertCircle, Car, Clock, Sparkles, Star, Award } from "lucide-react";
+import { Calendar as CalendarIcon, Check, AlertCircle, Car, Clock, Sparkles, Star, Award, Tag } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { motion } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import { createAgendamento, getServicos } from "@/services/firebaseServices";
+
+// Definição das categorias
+const categoriasInfo = {
+  estetica: { nome: "Estética", cor: "from-blue-600 to-cyan-600" },
+  protecao: { nome: "Proteção", cor: "from-purple-600 to-pink-600" },
+  detalhamento: { nome: "Detalhamento", cor: "from-gold to-yellow-600" },
+  restauracao: { nome: "Restauração", cor: "from-green-600 to-emerald-600" },
+  personalizacao: { nome: "Personalização", cor: "from-orange-600 to-red-600" },
+  funilaria_pintura: { nome: "Funilaria e Pintura", cor: "from-slate-600 to-gray-600" },
+  acessorios: { nome: "Acessórios", cor: "from-indigo-600 to-blue-600" }
+};
 
 export default function Agendamento() {
   const { user } = useAuth();
@@ -232,44 +243,84 @@ export default function Agendamento() {
                       <p className="text-gray-400">Entre em contato conosco para mais informações.</p>
                     </div>
                   ) : (
-                <div className="grid md:grid-cols-2 gap-4">
-                      {servicos.map((servico, index) => (
-                      <motion.div
-                      key={servico.id}
-                        initial={{ opacity: 0, scale: 0.9 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        transition={{ delay: 0.3 + index * 0.1 }}
-                      onClick={() => toggleServico(servico)}
-                        className={`relative p-5 rounded-xl border-2 cursor-pointer transition-all duration-300 ${
-                        selectedServicos.find(s => s.servico_id === servico.id)
-                            ? 'border-gold bg-gradient-to-br from-gold/25 to-yellow-500/25 shadow-xl shadow-gold/20 scale-105'
-                            : 'border-white/30 bg-slate-700/50 hover:border-gold/50 hover:bg-slate-700/70'
-                        }`}
-                      >
-                        {servico.destaque && (
-                          <div className="absolute -top-2 -right-2 bg-gradient-to-r from-gold to-yellow-600 text-black px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1 shadow-lg">
-                            <Star className="w-3 h-3 fill-black" />
-                            TOP
+                    <div className="space-y-8">
+                      {/* Agrupar serviços por categoria */}
+                      {Object.entries(
+                        servicos.reduce((acc, servico) => {
+                          const cat = servico.categoria || 'estetica';
+                          if (!acc[cat]) acc[cat] = [];
+                          acc[cat].push(servico);
+                          return acc;
+                        }, {})
+                      ).map(([categoriaKey, servicosCategoria], catIndex) => {
+                        const categoria = categoriasInfo[categoriaKey] || { 
+                          nome: categoriaKey, 
+                          cor: "from-blue-600 to-cyan-600" 
+                        };
+
+                        return (
+                          <div key={categoriaKey}>
+                            {/* Category Header */}
+                            <div className="flex items-center gap-2 mb-4">
+                              <div className={`h-8 w-1 bg-gradient-to-b ${categoria.cor} rounded-full`}></div>
+                              <h3 className="text-xl font-bold text-white">{categoria.nome}</h3>
+                              <Badge className={`bg-gradient-to-r ${categoria.cor} text-white border-0`}>
+                                {servicosCategoria.length} {servicosCategoria.length === 1 ? 'serviço' : 'serviços'}
+                              </Badge>
+                            </div>
+
+                            {/* Services Grid */}
+                            <div className="grid md:grid-cols-2 gap-4">
+                              {servicosCategoria.map((servico, index) => (
+                                <motion.div
+                                  key={servico.id}
+                                  initial={{ opacity: 0, scale: 0.9 }}
+                                  animate={{ opacity: 1, scale: 1 }}
+                                  transition={{ delay: 0.3 + catIndex * 0.1 + index * 0.05 }}
+                                  onClick={() => toggleServico(servico)}
+                                  className={`relative p-5 rounded-xl border-2 cursor-pointer transition-all duration-300 ${
+                                    selectedServicos.find(s => s.servico_id === servico.id)
+                                      ? 'border-gold bg-gradient-to-br from-gold/25 to-yellow-500/25 shadow-xl shadow-gold/20 scale-105'
+                                      : 'border-white/30 bg-slate-700/50 hover:border-gold/50 hover:bg-slate-700/70'
+                                  }`}
+                                >
+                                  {servico.destaque && (
+                                    <div className="absolute -top-2 -right-2 bg-gradient-to-r from-gold to-yellow-600 text-black px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1 shadow-lg">
+                                      <Star className="w-3 h-3 fill-black" />
+                                      TOP
+                                    </div>
+                                  )}
+                                  
+                                  {/* Category Badge */}
+                                  <div className="absolute -top-2 -left-2">
+                                    <Badge className={`bg-gradient-to-r ${categoria.cor} text-white text-xs px-2 py-0.5 shadow-md`}>
+                                      <Tag className="w-3 h-3 mr-1" />
+                                      {categoria.nome}
+                                    </Badge>
+                                  </div>
+
+                                  <div className="flex items-start justify-between gap-3 mt-2">
+                                    <div className="flex-1">
+                                      <h3 className="font-bold text-white mb-2 text-lg">{servico.nome}</h3>
+                                      <p className="text-sm text-gray-300 mb-3 line-clamp-2 leading-relaxed">{servico.descricao}</p>
+                                      {servico.preco_base && (
+                                        <Badge className="bg-gradient-to-r from-gold to-yellow-600 text-black font-bold text-sm px-3 py-1">
+                                          A partir de R$ {servico.preco_base.toFixed(2)}
+                                        </Badge>
+                                      )}
+                                    </div>
+                                    <Checkbox 
+                                      checked={!!selectedServicos.find(s => s.servico_id === servico.id)}
+                                      className="border-gold data-[state=checked]:bg-gold data-[state=checked]:text-black mt-1 w-6 h-6"
+                                    />
+                                  </div>
+                                </motion.div>
+                              ))}
+                            </div>
                           </div>
-                        )}
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex-1">
-                            <h3 className="font-bold text-white mb-2 text-lg">{servico.nome}</h3>
-                            <p className="text-sm text-gray-300 mb-3 line-clamp-2 leading-relaxed">{servico.descricao}</p>
-                          {servico.preco_base && (
-                              <Badge className="bg-gradient-to-r from-gold to-yellow-600 text-black font-bold text-sm px-3 py-1">
-                                A partir de R$ {servico.preco_base.toFixed(2)}
-                            </Badge>
-                          )}
-                        </div>
-                        <Checkbox 
-                          checked={!!selectedServicos.find(s => s.servico_id === servico.id)}
-                            className="border-gold data-[state=checked]:bg-gold data-[state=checked]:text-black mt-1 w-6 h-6"
-                        />
-                      </div>
-                      </motion.div>
-                  ))}
-                </div>
+                        );
+                      })}
+                    </div>
                   )}
               </CardContent>
             </Card>

@@ -126,7 +126,7 @@ export default function Home() {
   }, []);
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen overflow-x-hidden">
       {/* Hero Section */}
       <section className="relative h-screen overflow-hidden bg-black">
         {/* Vídeo Inicial */}
@@ -172,53 +172,53 @@ export default function Home() {
         ))}
 
         {videoEnded && (
-          <div className="relative z-10 h-full flex items-center justify-center px-4">
+          <div className="relative z-10 h-full flex items-center justify-center px-4 sm:px-6">
             <motion.div 
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 1, delay: 0.5 }}
-              className="text-center max-w-4xl"
+              className="text-center max-w-4xl w-full"
             >
-              <h1 className="text-6xl md:text-8xl font-bold mb-6 text-white drop-shadow-lg">
+              <h1 className="text-3xl sm:text-4xl md:text-6xl lg:text-7xl xl:text-8xl font-bold mb-4 sm:mb-6 text-white drop-shadow-lg leading-tight">
                 BM Estética Automotiva & Necocar Details
               </h1>
-              <p className="text-2xl md:text-3xl text-blue-300 mb-4 font-semibold">
+              <p className="text-lg sm:text-xl md:text-2xl lg:text-3xl text-blue-300 mb-3 sm:mb-4 font-semibold">
                 Excelência em Estética Automotiva
               </p>
-              <p className="text-lg md:text-xl text-gray-100 mb-8 max-w-2xl mx-auto">
+              <p className="text-base sm:text-lg md:text-xl text-gray-100 mb-6 sm:mb-8 max-w-2xl mx-auto px-4">
                 Transformando seu veículo em uma obra de arte com técnicas profissionais e acabamento perfeito
               </p>
 
-              <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                <Link to={createPageUrl("Agendamento")}>
+              <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center px-4">
+                <Link to={createPageUrl("Agendamento")} className="w-full sm:w-auto">
                   <Button 
                     size="lg" 
-                    className="bg-gradient-to-r from-blue-500 to-blue-600 text-white hover:from-blue-600 hover:to-blue-700 text-lg px-8 py-6 shadow-lg shadow-blue-500/50 transition-all hover:scale-105 font-bold"
+                    className="w-full sm:w-auto bg-gradient-to-r from-blue-500 to-blue-600 text-white hover:from-blue-600 hover:to-blue-700 text-base sm:text-lg px-6 sm:px-8 py-5 sm:py-6 shadow-lg shadow-blue-500/50 transition-all hover:scale-105 font-bold"
                   >
                     Agendar Serviço
                     <ChevronRight className="w-5 h-5 ml-2" />
                   </Button>
                 </Link>
-                <Link to={createPageUrl("Servicos")}>
+                <Link to={createPageUrl("Servicos")} className="w-full sm:w-auto">
                   <Button 
                     size="lg" 
                     variant="outline"
-                    className="border-2 border-blue-500 text-white hover:bg-blue-500 hover:text-white text-lg px-8 py-6 transition-all hover:scale-105 font-semibold bg-black/50"
+                    className="w-full sm:w-auto border-2 border-blue-500 text-white hover:bg-blue-500 hover:text-white text-base sm:text-lg px-6 sm:px-8 py-5 sm:py-6 transition-all hover:scale-105 font-semibold bg-black/50"
                   >
                     Ver Serviços
                   </Button>
                 </Link>
               </div>
 
-              <div className="flex gap-2 justify-center mt-12">
+              <div className="flex gap-2 justify-center mt-8 sm:mt-12">
                 {heroImages.map((_, index) => (
                   <button
                     key={index}
                     onClick={() => setCurrentImage(index)}
                     className={`h-1 rounded-full transition-all ${
                       currentImage === index 
-                        ? 'w-12 bg-blue-500' 
-                        : 'w-8 bg-gray-500 hover:bg-blue-300'
+                        ? 'w-8 sm:w-12 bg-blue-500' 
+                        : 'w-6 sm:w-8 bg-gray-500 hover:bg-blue-300'
                     }`}
                   />
                 ))}
