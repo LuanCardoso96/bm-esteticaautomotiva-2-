@@ -13,28 +13,11 @@ import { Calendar, CheckCircle2, Bell, Upload, Image as ImageIcon, X, Check, Mes
 import { format, setHours, setMinutes } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { motion } from "framer-motion";
-
-// Mock data
-const mockAgendamentos = [
-  {
-    id: 1,
-    cliente_nome: "João Silva",
-    cliente_email: "joao@example.com",
-    data_agendamento: new Date(Date.now() + 86400000).toISOString(),
-    veiculo_modelo: "Honda Civic 2020",
-    veiculo_placa: "ABC-1234",
-    servicos: [{ nome: "Lavagem Completa" }, { nome: "Polimento" }],
-    valor_total: 500,
-    desconto_aplicado: 10,
-    status: "pendente",
-    carro_pronto: false,
-    fotos_antes: [],
-    fotos_depois: []
-  }
-];
+import { getAgendamentos, updateAgendamento } from "@/services/firebaseServices";
 
 export default function AdminAgendamentos() {
-  const [agendamentos, setAgendamentos] = React.useState(mockAgendamentos);
+  const [agendamentos, setAgendamentos] = React.useState([]);
+  const [loading, setLoading] = React.useState(true);
   const [selectedAgendamento, setSelectedAgendamento] = React.useState(null);
   const [showFotosDialog, setShowFotosDialog] = React.useState(false);
   const [showRemarcacaoDialog, setShowRemarcacaoDialog] = React.useState(false);
@@ -46,17 +29,56 @@ export default function AdminAgendamentos() {
     motivo: ""
   });
 
-  const updateStatus = (id, status) => {
-    setAgendamentos(agendamentos.map(a => a.id === id ? { ...a, status } : a));
+  React.useEffect(() => {
+    const fetchAgendamentos = async () => {
+      setLoading(true);
+      try {
+        const result = await getAgendamentos();
+        if (result.success) {
+          setAgendamentos(result.data);
+        } else {
+          console.error("Erro ao buscar agendamentos:", result.error);
+        }
+      } catch (error) {
+        console.error("Erro ao buscar agendamentos:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchAgendamentos();
+  }, []);
+
+  const updateStatus = async (id, status) => {
+    try {
+      const result = await updateAgendamento(id, { status });
+      if (result.success) {
+        setAgendamentos(agendamentos.map(a => a.id === id ? { ...a, status } : a));
+      } else {
+        alert("Erro ao atualizar status: " + result.error);
+      }
+    } catch (error) {
+      console.error("Erro ao atualizar status:", error);
+      alert("Erro ao atualizar status");
+    }
   };
 
-  const notificarCarroPronto = (agendamento) => {
-    console.log("Notificando carro pronto:", agendamento);
-    setAgendamentos(agendamentos.map(a => 
-      a.id === agendamento.id ? { ...a, carro_pronto: true } : a
-    ));
-    setNotificationSuccess(true);
-    setTimeout(() => setNotificationSuccess(false), 3000);
+  const notificarCarroPronto = async (agendamento) => {
+    try {
+      const result = await updateAgendamento(agendamento.id, { carro_pronto: true });
+      if (result.success) {
+        setAgendamentos(agendamentos.map(a => 
+          a.id === agendamento.id ? { ...a, carro_pronto: true } : a
+        ));
+        setNotificationSuccess(true);
+        setTimeout(() => setNotificationSuccess(false), 3000);
+      } else {
+        alert("Erro ao notificar: " + result.error);
+      }
+    } catch (error) {
+      console.error("Erro ao notificar:", error);
+      alert("Erro ao notificar carro pronto");
+    }
   };
 
   const solicitarRemarcacao = () => {
@@ -106,6 +128,17 @@ export default function AdminAgendamentos() {
     { value: "interior", label: "Interior" }
   ];
 
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-white flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-gold mx-auto mb-4"></div>
+          <p className="text-gray-700 text-xl">Carregando agendamentos...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-white py-12 px-4">
       <div className="max-w-7xl mx-auto">
@@ -127,8 +160,21 @@ export default function AdminAgendamentos() {
           </Alert>
         )}
 
-        <div className="grid gap-6">
-          {agendamentos.map((agendamento, index) => (
+        {agendamentos.length === 0 ? (
+          <Card className="bg-white border-2 border-gray-200 shadow-md">
+            <CardContent className="text-center py-16">
+              <Calendar className="w-16 h-16 mx-auto mb-4 text-gray-300" />
+              <h3 className="text-2xl font-bold text-gray-700 mb-2">
+                Nenhum agendamento ainda
+              </h3>
+              <p className="text-gray-600">
+                Os agendamentos dos clientes aparecerão aqui.
+              </p>
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="grid gap-6">
+            {agendamentos.map((agendamento, index) => (
             <motion.div
               key={agendamento.id}
               initial={{ opacity: 0, y: 20 }}
@@ -146,20 +192,22 @@ export default function AdminAgendamentos() {
                         <div className="flex items-center gap-2 text-gray-600">
                           <Calendar className="w-4 h-4" />
                           <span className="font-medium">
-                            {format(new Date(agendamento.data_agendamento), "dd 'de' MMMM 'de' yyyy 'às' HH:mm", { locale: ptBR })}
+                            {agendamento.data_formatada} às {agendamento.horario}
                           </span>
                         </div>
                       </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-3">
-                      <Button
-                        size="sm"
-                        onClick={() => abrirWhatsApp("(11) 99999-9999", agendamento.cliente_nome)}
-                        className="bg-green-600 text-white hover:bg-green-700"
-                      >
-                        <MessageCircle className="w-4 h-4 mr-2" />
-                        WhatsApp
-                      </Button>
+                      {agendamento.cliente_telefone && (
+                        <Button
+                          size="sm"
+                          onClick={() => abrirWhatsApp(agendamento.cliente_telefone, agendamento.cliente_nome)}
+                          className="bg-green-600 text-white hover:bg-green-700"
+                        >
+                          <MessageCircle className="w-4 h-4 mr-2" />
+                          WhatsApp
+                        </Button>
+                      )}
                       {agendamento.carro_pronto && (
                         <Badge className="bg-green-600 text-white font-bold">
                           <CheckCircle2 className="w-4 h-4 mr-1" />
@@ -188,11 +236,21 @@ export default function AdminAgendamentos() {
                   </div>
                 </CardHeader>
                 <CardContent className="pt-6">
-                  <div className="grid md:grid-cols-3 gap-6 mb-6">
+                  <div className="grid md:grid-cols-4 gap-6 mb-6">
+                    <div>
+                      <p className="text-sm text-gray-600 mb-2 font-medium">Contato do Cliente</p>
+                      <p className="text-black font-semibold text-sm">{agendamento.cliente_email}</p>
+                      {agendamento.cliente_telefone && (
+                        <p className="text-black font-semibold text-sm mt-1">{agendamento.cliente_telefone}</p>
+                      )}
+                    </div>
                     <div>
                       <p className="text-sm text-gray-600 mb-2 font-medium">Veículo</p>
                       <p className="text-black font-semibold text-lg">{agendamento.veiculo_modelo}</p>
                       <p className="text-sm text-gray-600">{agendamento.veiculo_placa}</p>
+                      {agendamento.veiculo_cor && (
+                        <p className="text-sm text-gray-600">Cor: {agendamento.veiculo_cor}</p>
+                      )}
                     </div>
                     <div>
                       <p className="text-sm text-gray-600 mb-2 font-medium">Serviços</p>
@@ -208,8 +266,18 @@ export default function AdminAgendamentos() {
                       {agendamento.desconto_aplicado > 0 && (
                         <p className="text-sm text-green-600 font-medium">Desconto: {agendamento.desconto_aplicado}%</p>
                       )}
+                      <p className="text-lg font-bold text-black mt-2">
+                        Final: R$ {agendamento.valor_final?.toFixed(2)}
+                      </p>
                     </div>
                   </div>
+                  
+                  {agendamento.observacoes && (
+                    <div className="mb-6 p-4 bg-yellow-50 border-l-4 border-yellow-400 rounded">
+                      <p className="text-sm text-gray-600 mb-1 font-medium">Observações do Cliente:</p>
+                      <p className="text-black text-sm">{agendamento.observacoes}</p>
+                    </div>
+                  )}
 
                   <div className="flex flex-wrap gap-3 pt-4 border-t-2 border-gray-100">
                     <Button
@@ -246,8 +314,9 @@ export default function AdminAgendamentos() {
                 </CardContent>
               </Card>
             </motion.div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
 
         {/* Dialog de Remarcação */}
         <Dialog open={showRemarcacaoDialog} onOpenChange={setShowRemarcacaoDialog}>
@@ -263,7 +332,7 @@ export default function AdminAgendamentos() {
                 <div>
                   <Label className="text-black font-semibold mb-2 block">Data Atual</Label>
                   <p className="text-gray-700">
-                    {format(new Date(selectedAgendamento.data_agendamento), "dd 'de' MMMM 'de' yyyy 'às' HH:mm", { locale: ptBR })}
+                    {selectedAgendamento.data_formatada} às {selectedAgendamento.horario}
                   </p>
                 </div>
 
@@ -392,3 +461,4 @@ export default function AdminAgendamentos() {
     </div>
   );
 }
+

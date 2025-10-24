@@ -9,11 +9,11 @@ import { Calendar } from "@/components/ui/calendar";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Calendar as CalendarIcon, Check, AlertCircle, Car, Clock, Sparkles, Star, Award, Tag } from "lucide-react";
+import { Calendar as CalendarIcon, Check, AlertCircle, Car, Clock, Sparkles, Star, Award, Tag, MessageCircle } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { motion } from "framer-motion";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/hooks/useAuth";
 import { createAgendamento, getServicos } from "@/services/firebaseServices";
 
 // Definição das categorias
@@ -39,6 +39,7 @@ export default function Agendamento() {
     placa: "",
     cor: ""
   });
+  const [telefone, setTelefone] = React.useState("");
   const [observacoes, setObservacoes] = React.useState("");
   const [success, setSuccess] = React.useState(false);
   const [error, setError] = React.useState("");
@@ -90,7 +91,7 @@ export default function Agendamento() {
   const valorFinal = valorTotal * (1 - descontoAplicado / 100);
 
   const handleSubmit = async () => {
-    if (!selectedDate || !selectedHorario || selectedServicos.length === 0 || !veiculoInfo.modelo) {
+    if (!selectedDate || !selectedHorario || selectedServicos.length === 0 || !veiculoInfo.modelo || !telefone) {
       setError("Por favor, preencha todos os campos obrigatórios.");
       setTimeout(() => setError(""), 5000);
       return;
@@ -109,6 +110,7 @@ export default function Agendamento() {
         cliente_uid: user.uid,
       cliente_email: user.email,
         cliente_nome: user.full_name || user.email.split('@')[0],
+        cliente_telefone: telefone,
         servicos_ids: selectedServicos.map(s => s.servico_id),
       servicos: selectedServicos,
       veiculo_modelo: veiculoInfo.modelo,
@@ -132,6 +134,7 @@ export default function Agendamento() {
         setSelectedDate(null);
         setSelectedHorario("");
         setVeiculoInfo({ modelo: "", placa: "", cor: "" });
+        setTelefone("");
         setObservacoes("");
         
         setTimeout(() => setSuccess(false), 5000);
@@ -158,32 +161,34 @@ export default function Agendamento() {
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="text-center mb-16"
+          className="text-center mb-12"
         >
           <motion.div
             initial={{ scale: 0 }}
             animate={{ scale: 1 }}
             transition={{ type: "spring", stiffness: 200, delay: 0.2 }}
-            className="inline-flex items-center gap-2 bg-gradient-to-r from-gold/20 to-yellow-500/20 px-6 py-2 rounded-full border border-gold/30 mb-6"
+            className="inline-flex items-center gap-2 bg-gradient-to-r from-gold/30 to-yellow-500/30 px-5 py-2 rounded-full border-2 border-gold/50 mb-5 backdrop-blur-sm shadow-xl shadow-gold/20"
           >
-            <Award className="w-5 h-5 text-gold" />
-            <span className="text-gold font-semibold text-sm tracking-wider uppercase">Agendamento Premium</span>
+            <Award className="w-4 h-4 text-gold" />
+            <span className="text-gold font-bold text-xs tracking-widest uppercase">Agendamento VIP</span>
           </motion.div>
 
-          <h1 className="text-6xl md:text-7xl font-bold mb-6 bg-gradient-to-r from-white via-blue-100 to-white bg-clip-text text-transparent drop-shadow-2xl">
+          <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold mb-4 bg-gradient-to-r from-white via-gold to-white bg-clip-text text-transparent drop-shadow-2xl tracking-tight">
             Agende Seu Serviço
           </h1>
-          <p className="text-xl md:text-2xl text-gray-300 max-w-3xl mx-auto leading-relaxed">
-            Escolha os serviços, data e horário ideal para você em 3 passos simples
+          <p className="text-base sm:text-lg md:text-xl text-gray-300 max-w-2xl mx-auto leading-relaxed">
+            Escolha os serviços, data e horário em 3 passos simples
           </p>
 
-          {/* Decorative Line */}
+          {/* Decorative Line Luxuosa */}
           <motion.div 
             initial={{ width: 0 }}
             animate={{ width: "100%" }}
             transition={{ duration: 1, delay: 0.5 }}
-            className="h-px bg-gradient-to-r from-transparent via-gold to-transparent mx-auto mt-8 max-w-md"
-          />
+            className="relative h-[2px] bg-gradient-to-r from-transparent via-gold to-transparent mx-auto mt-6 max-w-xs"
+          >
+            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-yellow-500 to-transparent blur-sm"></div>
+          </motion.div>
         </motion.div>
 
         {success && (
@@ -338,10 +343,23 @@ export default function Agendamento() {
                     <div className="w-10 h-10 rounded-full bg-gradient-to-r from-blue-600 to-blue-500 flex items-center justify-center text-white font-bold shadow-lg">
                       2
                     </div>
-                    Informações do Veículo
+                    Informações do Veículo e Contato
                   </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4 pt-6">
+                <div>
+                    <Label htmlFor="telefone" className="text-white font-semibold text-base flex items-center gap-2">
+                      <MessageCircle className="w-4 h-4 text-gold" />
+                      Telefone/WhatsApp *
+                    </Label>
+                  <Input
+                    id="telefone"
+                    placeholder="(11) 99999-9999"
+                    value={telefone}
+                    onChange={(e) => setTelefone(e.target.value)}
+                      className="bg-slate-700/60 border-white/30 text-white placeholder:text-gray-400 mt-2 focus:border-gold h-12"
+                  />
+                </div>
                 <div>
                     <Label htmlFor="modelo" className="text-white font-semibold text-base flex items-center gap-2">
                       <Car className="w-4 h-4 text-gold" />
@@ -526,7 +544,7 @@ export default function Agendamento() {
 
                 <Button
                   onClick={handleSubmit}
-                    disabled={!selectedDate || !selectedHorario || selectedServicos.length === 0 || !veiculoInfo.modelo || isSubmitting}
+                    disabled={!selectedDate || !selectedHorario || selectedServicos.length === 0 || !veiculoInfo.modelo || !telefone || isSubmitting}
                     className="w-full bg-gradient-to-r from-gold to-yellow-600 text-black hover:from-yellow-600 hover:to-gold font-bold text-lg py-7 shadow-2xl disabled:opacity-50 disabled:cursor-not-allowed hover:scale-105 transition-all"
                 >
                     <Check className="w-6 h-6 mr-2" />

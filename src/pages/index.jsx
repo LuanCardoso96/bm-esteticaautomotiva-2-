@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import Layout from "./Layout.jsx";
 import PublicHeader from "../components/PublicHeader.jsx";
 import LoginModal from "../components/LoginModal.jsx";
+import RegisterModal from "../components/RegisterModal.jsx";
 
 import Home from "./Home";
 import Servicos from "./Servicos";
@@ -17,7 +18,7 @@ import Projetos from "./Projetos";
 import Depoimentos from "./Depoimentos";
 
 import { BrowserRouter as Router, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { useAuth } from '../contexts/AuthContext';
+import { useAuth } from '../hooks/useAuth';
 
 const PAGES = {
     Home: Home,
@@ -54,23 +55,26 @@ function PagesContent() {
     const currentPage = _getCurrentPage(location.pathname);
     const { isAuthenticated, isLoading, isAdmin } = useAuth();
     const [showLoginModal, setShowLoginModal] = useState(false);
+    const [showRegisterModal, setShowRegisterModal] = useState(false);
+    const [hasRedirected, setHasRedirected] = useState(false);
     
-    // Redirecionar após login
+    // Redirecionar após login bem-sucedido
     useEffect(() => {
-      if (isAuthenticated && !isLoading) {
+      if (isAuthenticated && !isLoading && !hasRedirected) {
         const publicPages = ['/', '/portfolio', '/projetos', '/depoimentos', '/home'];
         const currentPath = location.pathname.toLowerCase();
         
-        // Se está em uma página pública e acabou de logar, redireciona
         if (publicPages.includes(currentPath)) {
-          if (isAdmin) {
-            navigate('/AdminDashboard');
-          } else {
-            navigate('/Servicos');
-          }
+          setHasRedirected(true);
+          const targetPage = isAdmin ? '/AdminDashboard' : '/Servicos';
+          navigate(targetPage);
         }
       }
-    }, [isAuthenticated, isLoading, isAdmin, location.pathname, navigate]);
+      
+      if (!isAuthenticated && hasRedirected) {
+        setHasRedirected(false);
+      }
+    }, [isAuthenticated, isLoading, isAdmin, hasRedirected, navigate, location.pathname]);
     
     // Loading state
     if (isLoading) {
@@ -93,7 +97,22 @@ function PagesContent() {
       return (
         <>
           <PublicHeader onLoginClick={() => setShowLoginModal(true)} />
-          <LoginModal isOpen={showLoginModal} onClose={() => setShowLoginModal(false)} />
+          <LoginModal 
+            isOpen={showLoginModal} 
+            onClose={() => setShowLoginModal(false)}
+            onSwitchToRegister={() => {
+              setShowLoginModal(false);
+              setShowRegisterModal(true);
+            }}
+          />
+          <RegisterModal 
+            isOpen={showRegisterModal} 
+            onClose={() => setShowRegisterModal(false)}
+            onSwitchToLogin={() => {
+              setShowRegisterModal(false);
+              setShowLoginModal(true);
+            }}
+          />
           <div className="pt-16"> {/* Padding para compensar o header fixo */}
             <Routes>            
               <Route path="/" element={<Home />} />
@@ -107,7 +126,13 @@ function PagesContent() {
       );
     }
     
-    // Se está logado ou em página privada, usa layout com sidebar
+    // Se não está logado e tenta acessar página privada, redireciona para home
+    if (!isAuthenticated) {
+      navigate('/');
+      return null;
+    }
+    
+    // Se está logado, usa layout com sidebar (permite acesso a todas as páginas)
     return (
         <Layout currentPageName={currentPage}>
             <Routes>            

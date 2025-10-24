@@ -167,36 +167,38 @@ export default function Servicos() {
       </div>
 
       <div className="max-w-7xl mx-auto relative z-10">
-        {/* Header */}
+        {/* Header - Compacto e Luxuoso */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="text-center mb-20"
+          className="text-center mb-16"
         >
           <motion.div
             initial={{ scale: 0 }}
             animate={{ scale: 1 }}
             transition={{ type: "spring", stiffness: 200, delay: 0.2 }}
-            className="inline-flex items-center gap-2 bg-gradient-to-r from-gold/20 to-yellow-500/20 px-6 py-2 rounded-full border border-gold/30 mb-6"
+            className="inline-flex items-center gap-2 bg-gradient-to-r from-gold/30 to-yellow-500/30 px-5 py-2 rounded-full border-2 border-gold/50 mb-5 backdrop-blur-sm shadow-xl shadow-gold/20"
           >
-            <Award className="w-5 h-5 text-gold" />
-            <span className="text-gold font-semibold text-sm tracking-wider uppercase">Excelência em Estética Automotiva</span>
+            <Award className="w-4 h-4 text-gold" />
+            <span className="text-gold font-bold text-xs tracking-widest uppercase">Excelência Premium</span>
           </motion.div>
           
-          <h1 className="text-6xl md:text-7xl font-bold mb-6 bg-gradient-to-r from-white via-blue-100 to-white bg-clip-text text-transparent drop-shadow-2xl">
+          <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold mb-4 bg-gradient-to-r from-white via-gold to-white bg-clip-text text-transparent drop-shadow-2xl tracking-tight">
             Nossos Serviços
           </h1>
-          <p className="text-xl md:text-2xl text-gray-300 max-w-3xl mx-auto leading-relaxed mb-4">
+          <p className="text-base sm:text-lg md:text-xl text-gray-300 max-w-2xl mx-auto leading-relaxed">
             Serviços premium de estética automotiva com tecnologia de ponta
           </p>
           
-          {/* Decorative Line */}
+          {/* Decorative Line Luxuosa */}
           <motion.div 
             initial={{ width: 0 }}
             animate={{ width: "100%" }}
             transition={{ duration: 1, delay: 0.5 }}
-            className="h-px bg-gradient-to-r from-transparent via-gold to-transparent mx-auto mt-8 max-w-md"
-          />
+            className="relative h-[2px] bg-gradient-to-r from-transparent via-gold to-transparent mx-auto mt-6 max-w-xs"
+          >
+            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-yellow-500 to-transparent blur-sm"></div>
+          </motion.div>
         </motion.div>
 
         {/* Categorias de Serviços */}

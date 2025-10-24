@@ -231,12 +231,13 @@ export default function AdminServicos() {
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <Label className="text-gray-700">Preço Base (R$)</Label>
+                    <Label className="text-gray-700">A partir de (R$)</Label>
                     <Input
                       type="number"
                       value={formData.preco_base}
                       onChange={(e) => setFormData({...formData, preco_base: parseFloat(e.target.value)})}
                       className="bg-white border-gray-300 text-black"
+                      placeholder="500"
                     />
                   </div>
                   <div>
@@ -319,8 +320,8 @@ export default function AdminServicos() {
               <CardContent className="space-y-3">
                 <p className="text-sm text-gray-700">{servico.descricao}</p>
                 <div className="flex justify-between items-center">
-                  <Badge className="bg-gold text-black">
-                    R$ {servico.preco_base?.toFixed(2)}
+                  <Badge className="bg-gold text-black font-semibold">
+                    A partir de R$ {servico.preco_base?.toFixed(2)}
                   </Badge>
                   <span className="text-sm text-gray-600">
                     {servico.duracao_estimada}h

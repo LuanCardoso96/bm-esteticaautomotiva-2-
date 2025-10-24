@@ -1,11 +1,14 @@
 import React from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { motion } from "framer-motion";
 import { Calendar, Award, Users, ChevronRight, Star, Trophy, Crown, Medal, ChevronLeft, Quote } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
+import LoginModal from "@/components/LoginModal";
+import RegisterModal from "@/components/RegisterModal";
 
 const heroImages = [
   "https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/user_68d01f4b0f1be92cf1092b7c/17bb304a8_1.png",
@@ -77,7 +80,11 @@ export default function Home() {
   const [currentDepoimento, setCurrentDepoimento] = React.useState(0);
   const [showVideo, setShowVideo] = React.useState(true);
   const [videoEnded, setVideoEnded] = React.useState(false);
+  const [showLoginModal, setShowLoginModal] = React.useState(false);
+  const [showRegisterModal, setShowRegisterModal] = React.useState(false);
   const videoRef = React.useRef(null);
+  const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
 
   React.useEffect(() => {
     // Verificar se o vídeo já foi visto nesta sessão
@@ -113,6 +120,15 @@ export default function Home() {
     setCurrentDepoimento((prev) => (prev + 1) % depoimentos.length);
   };
 
+  const handleAgendarClick = (e) => {
+    e.preventDefault();
+    if (isAuthenticated) {
+      navigate(createPageUrl("Agendamento"));
+    } else {
+      setShowLoginModal(true);
+    }
+  };
+
   const prevDepoimento = () => {
     setCurrentDepoimento((prev) => (prev - 1 + depoimentos.length) % depoimentos.length);
   };
@@ -126,9 +142,9 @@ export default function Home() {
   }, []);
 
   return (
-    <div className="min-h-screen overflow-x-hidden">
+    <div className="min-h-screen overflow-x-hidden m-0 p-0">
       {/* Hero Section */}
-      <section className="relative h-screen overflow-hidden bg-black">
+      <section className="relative h-[85vh] md:h-[90vh] overflow-hidden bg-black m-0 p-0 z-10">
         {/* Vídeo Inicial */}
         {showVideo && (
           <motion.div
@@ -136,7 +152,7 @@ export default function Home() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 1 }}
-            className="absolute inset-0 z-20"
+            className="absolute inset-0 z-5 flex items-center justify-center bg-black"
           >
             <video
               ref={videoRef}
@@ -144,7 +160,7 @@ export default function Home() {
               muted
               playsInline
               onEnded={handleVideoEnd}
-              className="w-full h-full object-cover"
+              className="w-full h-full object-cover md:object-contain max-w-full max-h-full"
             >
               <source src="/img/logoemvideo.mp4" type="video/mp4" />
             </video>
@@ -161,49 +177,92 @@ export default function Home() {
               scale: currentImage === index ? 1 : 1.1
             }}
             transition={{ duration: 1.5 }}
-            className="absolute inset-0"
+            className="absolute inset-0 z-1"
           >
             <div 
-              className="w-full h-full bg-cover bg-center"
+              className="w-full h-full bg-cover bg-center pointer-events-none"
               style={{ backgroundImage: `url(${img})` }}
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/60 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/60 to-transparent pointer-events-none" />
           </motion.div>
         ))}
 
         {videoEnded && (
-          <div className="relative z-10 h-full flex items-center justify-center px-4 sm:px-6">
+          <div className="relative z-10 h-full flex items-start md:items-center justify-center px-4 sm:px-6 pt-12 md:pt-0">
             <motion.div 
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 1, delay: 0.5 }}
               className="text-center max-w-4xl w-full"
             >
-              <h1 className="text-3xl sm:text-4xl md:text-6xl lg:text-7xl xl:text-8xl font-bold mb-4 sm:mb-6 text-white drop-shadow-lg leading-tight">
-                BM Estética Automotiva & Necocar Details
-              </h1>
-              <p className="text-lg sm:text-xl md:text-2xl lg:text-3xl text-blue-300 mb-3 sm:mb-4 font-semibold">
-                Excelência em Estética Automotiva
-              </p>
-              <p className="text-base sm:text-lg md:text-xl text-gray-100 mb-6 sm:mb-8 max-w-2xl mx-auto px-4">
-                Transformando seu veículo em uma obra de arte com técnicas profissionais e acabamento perfeito
-              </p>
+              {/* Logo Principal em Destaque */}
+              <motion.div
+                initial={{ scale: 0, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={{ duration: 0.8, delay: 0.3, type: "spring", stiffness: 200 }}
+                className="mb-4 sm:mb-6 flex justify-center"
+              >
+                <div className="relative group">
+                  {/* Glow effect luxuoso */}
+                  <div className="absolute -inset-6 bg-gradient-to-r from-blue-600 via-gold to-purple-600 rounded-full blur-3xl opacity-40 group-hover:opacity-60 transition-all duration-700 animate-pulse"></div>
+                  <div className="absolute -inset-3 bg-gradient-to-r from-gold via-yellow-500 to-gold rounded-full blur-xl opacity-30 group-hover:opacity-50 transition-all duration-500"></div>
+                  
+                  {/* Logo */}
+                  <img 
+                    src="/img/logoprincipal.png" 
+                    alt="BM Estética Automotiva & Necocar Details" 
+                    className="relative w-40 h-40 sm:w-48 sm:h-48 md:w-56 md:h-56 lg:w-64 lg:h-64 xl:w-72 xl:h-72 object-contain drop-shadow-2xl group-hover:scale-105 transition-transform duration-700 filter brightness-110"
+                  />
+                </div>
+              </motion.div>
 
-              <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center px-4">
-                <Link to={createPageUrl("Agendamento")} className="w-full sm:w-auto">
-                  <Button 
-                    size="lg" 
-                    className="w-full sm:w-auto bg-gradient-to-r from-blue-500 to-blue-600 text-white hover:from-blue-600 hover:to-blue-700 text-base sm:text-lg px-6 sm:px-8 py-5 sm:py-6 shadow-lg shadow-blue-500/50 transition-all hover:scale-105 font-bold"
-                  >
-                    Agendar Serviço
-                    <ChevronRight className="w-5 h-5 ml-2" />
-                  </Button>
-                </Link>
-                <Link to={createPageUrl("Servicos")} className="w-full sm:w-auto">
+              <motion.h1 
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.6 }}
+                className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-bold mb-2 sm:mb-3 text-white drop-shadow-[0_0_30px_rgba(255,255,255,0.5)] leading-tight tracking-tight"
+                style={{ textShadow: '0 0 40px rgba(255, 255, 255, 0.3), 0 0 20px rgba(59, 130, 246, 0.5)' }}
+              >
+                BM Estética Automotiva & Necocar Details
+              </motion.h1>
+              
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.8 }}
+                className="inline-block mb-2 sm:mb-3"
+              >
+                <div className="relative">
+                  <div className="absolute inset-0 bg-gradient-to-r from-yellow-400 to-yellow-500 blur-lg opacity-50"></div>
+                  <p className="relative text-base sm:text-lg md:text-xl lg:text-2xl text-yellow-400 font-bold tracking-wider uppercase px-6 py-2 border-2 border-yellow-400/70 rounded-full bg-black/50 backdrop-blur-sm shadow-xl">
+                    ✨ Excelência em Estética Automotiva ✨
+                  </p>
+                </div>
+              </motion.div>
+              
+              <motion.p 
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 1 }}
+                className="text-sm sm:text-base md:text-lg text-gray-300 mb-4 sm:mb-5 max-w-2xl mx-auto px-4 leading-relaxed"
+              >
+                Transformando seu veículo em uma obra de arte com técnicas profissionais e acabamento perfeito
+              </motion.p>
+
+              <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center px-4 relative z-10">
+                <Button 
+                  onClick={handleAgendarClick}
+                  size="lg" 
+                  className="w-full sm:w-auto bg-gradient-to-r from-blue-500 to-blue-600 text-white hover:from-blue-600 hover:to-blue-700 text-base sm:text-lg px-6 sm:px-8 py-5 sm:py-6 shadow-lg shadow-blue-500/50 transition-all hover:scale-105 font-bold relative z-10"
+                >
+                  Agendar Serviço
+                  <ChevronRight className="w-5 h-5 ml-2" />
+                </Button>
+                <Link to={createPageUrl("Servicos")} className="w-full sm:w-auto relative z-10">
                   <Button 
                     size="lg" 
                     variant="outline"
-                    className="w-full sm:w-auto border-2 border-blue-500 text-white hover:bg-blue-500 hover:text-white text-base sm:text-lg px-6 sm:px-8 py-5 sm:py-6 transition-all hover:scale-105 font-semibold bg-black/50"
+                    className="w-full sm:w-auto border-2 border-blue-500 text-white hover:bg-blue-500 hover:text-white text-base sm:text-lg px-6 sm:px-8 py-5 sm:py-6 transition-all hover:scale-105 font-semibold bg-black/50 relative z-10"
                   >
                     Ver Serviços
                   </Button>
@@ -239,11 +298,11 @@ export default function Home() {
       </section>
 
       {/* Imagem BM com Transição ao Rolar - Design Luxuoso */}
-      <section className="relative py-32 px-4 bg-gradient-to-br from-slate-950 via-blue-950 to-slate-950 overflow-hidden">
+      <section className="relative px-4 bg-gradient-to-b from-black via-slate-950 to-blue-950 m-0 md:pt-20 pointer-events-none z-[1]">
         {/* Efeitos de fundo animados */}
-        <div className="absolute inset-0">
-          <div className="absolute top-0 left-1/4 w-96 h-96 bg-blue-500/20 rounded-full blur-3xl animate-pulse"></div>
-          <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-purple-500/20 rounded-full blur-3xl animate-pulse delay-1000"></div>
+        <div className="absolute inset-0 pointer-events-none">
+          <div className="absolute top-0 left-1/4 w-96 h-96 bg-blue-500/20 rounded-full blur-3xl animate-pulse pointer-events-none"></div>
+          <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-purple-500/20 rounded-full blur-3xl animate-pulse delay-1000 pointer-events-none"></div>
         </div>
 
         <motion.div
@@ -251,11 +310,11 @@ export default function Home() {
           whileInView={{ opacity: 1, scale: 1, y: 0 }}
           viewport={{ once: true, amount: 0.3 }}
           transition={{ duration: 1 }}
-          className="max-w-6xl mx-auto relative z-10"
+          className="max-w-6xl mx-auto relative z-0 py-12 md:py-16 pointer-events-auto"
         >
-          <div className="relative group">
+          <div className="relative group pointer-events-auto">
             {/* Borda animada */}
-            <div className="absolute -inset-1 bg-gradient-to-r from-blue-500 via-purple-500 to-blue-500 rounded-3xl blur-lg opacity-50 group-hover:opacity-75 transition-opacity animate-gradient-xy"></div>
+            <div className="absolute -inset-1 bg-gradient-to-r from-blue-500 via-purple-500 to-blue-500 rounded-3xl blur-lg opacity-50 group-hover:opacity-75 transition-opacity animate-gradient-xy pointer-events-none"></div>
             
             {/* Imagem com efeitos */}
             <div className="relative bg-slate-900 rounded-2xl p-3 overflow-hidden">
@@ -265,37 +324,38 @@ export default function Home() {
                 className="w-full h-auto rounded-xl shadow-2xl group-hover:scale-105 transition-transform duration-700"
               />
               {/* Overlay gradient */}
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-900/50 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+              <div className="absolute inset-0 bg-gradient-to-t from-slate-900/50 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"></div>
             </div>
           </div>
         </motion.div>
 
         {/* Grid decorativo */}
-        <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxwYXRoIGQ9Ik0zNiAxOGMzLjMxNCAwIDYgMi42ODYgNiA2cy0yLjY4NiA2LTYgNi02LTIuNjg2LTYtNiAyLjY4Ni02IDYtNiIgc3Ryb2tlPSJyZ2JhKDI1NSwgMjU1LCAyNTUsIDAuMDIpIi8+PC9nPjwvc3ZnPg==')] opacity-10"></div>
+        <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxwYXRoIGQ9Ik0zNiAxOGMzLjMxNCAwIDYgMi42ODYgNiA2cy0yLjY4NiA2LTYgNi02LTIuNjg2LTYtNiAyLjY4Ni02IDYtNiIgc3Ryb2tlPSJyZ2JhKDI1NSwgMjU1LCAyNTUsIDAuMDIpIi8+PC9nPjwvc3ZnPg==')] opacity-10 pointer-events-none"></div>
       </section>
 
       {/* Seção de Parceiros */}
-      <section className="py-16 px-4 bg-white border-y-2 border-gray-200">
-        <div className="max-w-7xl mx-auto">
+      <section className="px-4 bg-gradient-to-b from-blue-950 to-white m-0">
+        <div className="max-w-7xl mx-auto py-12 md:py-16">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             className="text-center"
           >
-            <h3 className="text-2xl font-bold text-gray-800 mb-8">Nossos Parceiros</h3>
-            <div className="flex flex-wrap justify-center items-center gap-8">
+            <h3 className="text-2xl font-bold text-gray-800 mb-8">Parcerias</h3>
+            <div className="flex flex-wrap justify-center items-center gap-12">
               <motion.div
-                initial={{ opacity: 0, scale: 0.8 }}
+                initial={{ opacity: 0, scale: 0.8 }}  
                 whileInView={{ opacity: 1, scale: 1 }}
                 viewport={{ once: true }}
                 transition={{ delay: 0.2 }}
-                className="bg-gradient-to-r from-gold/10 to-yellow-500/10 p-8 rounded-xl border-2 border-gold/30 shadow-lg"
+                className="bg-white p-8 rounded-xl border-2 border-gold/30 shadow-xl hover:shadow-2xl transition-all hover:scale-105"
               >
-                <p className="text-4xl font-bold bg-gradient-to-r from-gold via-yellow-500 to-gold bg-clip-text text-transparent">
-                  NecoCar
-                </p>
-                <p className="text-sm text-gray-600 mt-2">Parceiro Premium</p>
+                <img 
+                  src="/img/logo2.png" 
+                  alt="Parceiro Premium" 
+                  className="h-24 w-auto object-contain filter grayscale-0 hover:grayscale-0 transition-all"
+                />
               </motion.div>
 
               <motion.div
@@ -303,22 +363,36 @@ export default function Home() {
                 whileInView={{ opacity: 1, scale: 1 }}
                 viewport={{ once: true }}
                 transition={{ delay: 0.4 }}
-                className="bg-white p-6 rounded-xl border-2 border-blue-500/30 shadow-lg hover:shadow-xl transition-all"
+                className="bg-gradient-to-br from-slate-900 to-blue-900 p-8 rounded-xl border-2 border-gold shadow-2xl hover:shadow-gold/50 transition-all hover:scale-105"
               >
                 <img 
-                  src="/img/logo1.png" 
-                  alt="Logo Parceiro" 
-                  className="h-20 w-auto object-contain"
+                  src="/img/logoprincipal.png" 
+                  alt="Logo Principal" 
+                  className="h-28 w-auto object-contain"
                 />
               </motion.div>
+              <motion.div
+                initial={{ opacity: 0, scale: 0.8 }}
+                whileInView={{ opacity: 1, scale: 1 }}
+                viewport={{ once: true }}
+                transition={{ delay: 0.4 }}
+                className="bg-gradient-to-br from-slate-900 to-blue-900 p-8 rounded-xl border-2 border-gold shadow-2xl hover:shadow-gold/50 transition-all hover:scale-105"
+              >
+                <img 
+                  src="/img/logoparceiro.png" 
+                  alt="Logo Parceiros" 
+                  className="h-28 w-auto object-contain"
+                />
+              </motion.div>
+              
             </div>
           </motion.div>
         </div>
       </section>
 
       {/* Rankings Section */}
-      <section className="py-24 px-4 bg-gradient-to-br from-white via-gray-50 to-white">
-        <div className="max-w-7xl mx-auto">
+      <section className="px-4 bg-gradient-to-b from-white via-gray-50 to-white m-0">
+        <div className="max-w-7xl mx-auto py-16 md:py-24">
           <motion.h2 
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -460,12 +534,12 @@ export default function Home() {
       </section>
 
       {/* Benefícios - Design Premium */}
-      <section className="relative py-32 px-4 bg-gradient-to-b from-white via-blue-50/30 to-white overflow-hidden">
+      <section className="relative px-4 bg-gradient-to-b from-white via-blue-50/30 to-white overflow-hidden m-0">
         {/* Elementos decorativos de fundo */}
         <div className="absolute top-10 right-10 w-72 h-72 bg-blue-500/5 rounded-full blur-3xl"></div>
         <div className="absolute bottom-10 left-10 w-96 h-96 bg-purple-500/5 rounded-full blur-3xl"></div>
 
-        <div className="max-w-7xl mx-auto relative z-10">
+        <div className="max-w-7xl mx-auto relative z-10 py-16 md:py-32">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -557,14 +631,14 @@ export default function Home() {
       </section>
 
       {/* Depoimentos Carrossel - Design Luxuoso */}
-      <section className="relative py-24 px-4 overflow-hidden bg-gradient-to-br from-slate-900 via-blue-900 to-slate-900">
+      <section className="relative px-4 overflow-hidden bg-gradient-to-b from-white via-slate-900 to-blue-900 m-0">
         {/* Efeitos de fundo luxuosos */}
         <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxwYXRoIGQ9Ik0zNiAxOGMzLjMxNCAwIDYgMi42ODYgNiA2cy0yLjY4NiA2LTYgNi02LTIuNjg2LTYtNiAyLjY4Ni02IDYtNiIgc3Ryb2tlPSJyZ2JhKDI1NSwgMjU1LCAyNTUsIDAuMDMpIi8+PC9nPjwvc3ZnPg==')] opacity-20"></div>
         
         <div className="absolute top-20 left-10 w-72 h-72 bg-blue-500/10 rounded-full blur-3xl"></div>
         <div className="absolute bottom-20 right-10 w-96 h-96 bg-purple-500/10 rounded-full blur-3xl"></div>
         
-        <div className="max-w-6xl mx-auto relative z-10">
+        <div className="max-w-6xl mx-auto relative z-10 py-16 md:py-24">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -729,19 +803,19 @@ export default function Home() {
       </section>
 
       {/* CTA Final - Design Ultra Premium */}
-      <section className="relative py-32 px-4 overflow-hidden">
+      <section className="relative px-4 overflow-hidden m-0">
         {/* Background com gradiente animado */}
-        <div className="absolute inset-0 bg-gradient-to-br from-blue-600 via-blue-500 to-purple-600">
+        <div className="absolute inset-0 bg-gradient-to-b from-blue-900 via-blue-600 to-purple-600">
           <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxwYXRoIGQ9Ik0zNiAxOGMzLjMxNCAwIDYgMi42ODYgNiA2cy0yLjY4NiA2LTYgNi02LTIuNjg2LTYtNiAyLjY4Ni02IDYtNiIgc3Ryb2tlPSJyZ2JhKDI1NSwgMjU1LCAyNTUsIDAuMSkiLz48L2c+PC9zdmc+')] opacity-30"></div>
         </div>
-
+            
         {/* Efeitos de luz */}
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-full">
           <div className="absolute top-20 left-20 w-96 h-96 bg-white/10 rounded-full blur-3xl animate-pulse"></div>
           <div className="absolute bottom-20 right-20 w-96 h-96 bg-purple-300/10 rounded-full blur-3xl animate-pulse delay-1000"></div>
         </div>
 
-        <div className="max-w-5xl mx-auto text-center relative z-10">
+        <div className="max-w-5xl mx-auto text-center relative z-10 py-16 md:py-32">
           <motion.div
             initial={{ opacity: 0, scale: 0.9 }}
             whileInView={{ opacity: 1, scale: 1 }}
@@ -794,21 +868,20 @@ export default function Home() {
               viewport={{ once: true }}
               transition={{ delay: 0.5 }}
             >
-              <Link to={createPageUrl("Agendamento")}>
-                <Button 
-                  size="lg"
-                  className="group relative bg-white text-blue-600 hover:bg-yellow-50 text-xl px-16 py-8 shadow-2xl transition-all hover:scale-110 font-bold rounded-full overflow-hidden"
-                >
-                  {/* Efeito de brilho no hover */}
-                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent group-hover:translate-x-full transition-transform duration-1000"></div>
-                  
-                  <span className="relative z-10 flex items-center gap-3">
-                    <Calendar className="w-6 h-6" />
-                    Agendar Agora
-                    <ChevronRight className="w-6 h-6 group-hover:translate-x-2 transition-transform" />
-                  </span>
-                </Button>
-              </Link>
+              <Button 
+                onClick={handleAgendarClick}
+                size="lg"
+                className="group relative bg-white text-blue-600 hover:bg-yellow-50 text-xl px-16 py-8 shadow-2xl transition-all hover:scale-110 font-bold rounded-full overflow-hidden"
+              >
+                {/* Efeito de brilho no hover */}
+                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent group-hover:translate-x-full transition-transform duration-1000"></div>
+                
+                <span className="relative z-10 flex items-center gap-3">
+                  <Calendar className="w-6 h-6" />
+                  Agendar Agora
+                  <ChevronRight className="w-6 h-6 group-hover:translate-x-2 transition-transform" />
+                </span>
+              </Button>
             </motion.div>
 
             {/* Trust badges */}
@@ -835,6 +908,26 @@ export default function Home() {
           </motion.div>
         </div>
       </section>
+
+      {/* Modal de Login */}
+      <LoginModal 
+        isOpen={showLoginModal} 
+        onClose={() => setShowLoginModal(false)}
+        onSwitchToRegister={() => {
+          setShowLoginModal(false);
+          setShowRegisterModal(true);
+        }}
+      />
+
+      {/* Modal de Cadastro */}
+      <RegisterModal 
+        isOpen={showRegisterModal} 
+        onClose={() => setShowRegisterModal(false)}
+        onSwitchToLogin={() => {
+          setShowRegisterModal(false);
+          setShowLoginModal(true);
+        }}
+      />
     </div>
   );
 }

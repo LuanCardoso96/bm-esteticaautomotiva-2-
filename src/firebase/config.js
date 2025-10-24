@@ -1,15 +1,19 @@
-// Import the functions you need from the SDKs you need
 import { initializeApp } from "firebase/app";
-import { getAnalytics } from "firebase/analytics";
-import { getAuth } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 import { getStorage } from "firebase/storage";
+import { getAnalytics } from "firebase/analytics";
+import {
+  initializeAuth,
+  browserPopupRedirectResolver,
+  indexedDBLocalPersistence,
+  browserLocalPersistence,
+  browserSessionPersistence,
+  onAuthStateChanged,
+} from "firebase/auth";
 
-// Your web app's Firebase configuration
-// For Firebase JS SDK v7.20.0 and later, measurementId is optional
 const firebaseConfig = {
   apiKey: "AIzaSyCFSjgHBjN-h02GlNTPZRTm6Z_je0sNj1s",
-  authDomain: "bmnecocar.firebaseapp.com",
+  authDomain: "bmnecocar.web.app",
   projectId: "bmnecocar",
   storageBucket: "bmnecocar.firebasestorage.app",
   messagingSenderId: "731787802375",
@@ -17,12 +21,24 @@ const firebaseConfig = {
   measurementId: "G-PM2PPS562T"
 };
 
-// Initialize Firebase
 const app = initializeApp(firebaseConfig);
 const analytics = getAnalytics(app);
-const auth = getAuth(app);
 const db = getFirestore(app);
 const storage = getStorage(app);
 
-export { app, analytics, auth, db, storage };
+// 🔒 Auth com fallback completo para mobile/PWA
+const auth = initializeAuth(app, {
+  persistence: [
+    indexedDBLocalPersistence,
+    browserLocalPersistence,
+    browserSessionPersistence
+  ],
+  popupRedirectResolver: browserPopupRedirectResolver
+});
 
+// Log do estado de autenticação
+onAuthStateChanged(auth, (user) => {
+  console.log("🔗 Auth State:", user ? `Usuário logado: ${user.email}` : "Nenhum usuário");
+});
+
+export { app, analytics, auth, db, storage };

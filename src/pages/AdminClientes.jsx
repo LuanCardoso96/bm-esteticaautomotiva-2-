@@ -3,37 +3,49 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Award, Search } from "lucide-react";
-
-// Mock data
-const mockClientes = [
-  {
-    id: 1,
-    created_by: "joao@example.com",
-    telefone: "(11) 99999-9999",
-    endereco: "Rua Exemplo, 123",
-    pontos_fidelidade: 150,
-    codigo_indicacao: "JOAO123",
-    desconto_disponivel: 10
-  },
-  {
-    id: 2,
-    created_by: "maria@example.com",
-    telefone: "(11) 98888-8888",
-    endereco: "Av. Teste, 456",
-    pontos_fidelidade: 200,
-    codigo_indicacao: "MARIA456",
-    desconto_disponivel: 0
-  }
-];
+import { getAllUsers } from "@/services/firebaseServices";
 
 export default function AdminClientes() {
   const [searchTerm, setSearchTerm] = React.useState("");
-  const [clientes] = React.useState(mockClientes);
+  const [clientes, setClientes] = React.useState([]);
+  const [loading, setLoading] = React.useState(true);
+
+  React.useEffect(() => {
+    const fetchClientes = async () => {
+      setLoading(true);
+      try {
+        const result = await getAllUsers();
+        if (result.success) {
+          setClientes(result.data);
+        } else {
+          console.error("Erro ao buscar clientes:", result.error);
+        }
+      } catch (error) {
+        console.error("Erro ao buscar clientes:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchClientes();
+  }, []);
 
   const filteredClientes = clientes.filter(cliente =>
-    cliente.created_by?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    cliente.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    cliente.full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     cliente.telefone?.includes(searchTerm)
   );
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-white flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-gold mx-auto mb-4"></div>
+          <p className="text-gray-700 text-xl">Carregando clientes...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-white py-12 px-4">
@@ -57,43 +69,54 @@ export default function AdminClientes() {
           </CardContent>
         </Card>
 
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredClientes.map(cliente => (
-            <Card key={cliente.id} className="bg-white border-2 border-gray-200 hover:border-gold transition-all shadow-md">
-              <CardHeader>
-                <div className="flex items-start justify-between">
-                  <div>
-                    <CardTitle className="text-gold mb-1">
-                      {cliente.created_by}
-                    </CardTitle>
-                    <p className="text-sm text-gray-600">{cliente.telefone || 'Sem telefone'}</p>
+        {filteredClientes.length === 0 ? (
+          <Card className="bg-white border-2 border-gray-200 shadow-md">
+            <CardContent className="py-12 text-center">
+              <p className="text-gray-500 text-lg">
+                {searchTerm ? 'Nenhum cliente encontrado com esses critérios.' : 'Nenhum cliente cadastrado ainda.'}
+              </p>
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filteredClientes.map(cliente => (
+              <Card key={cliente.uid} className="bg-white border-2 border-gray-200 hover:border-gold transition-all shadow-md">
+                <CardHeader>
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <CardTitle className="text-gold mb-1">
+                        {cliente.full_name || 'Sem nome'}
+                      </CardTitle>
+                      <p className="text-sm text-gray-600">{cliente.email}</p>
+                      <p className="text-sm text-gray-600">{cliente.telefone || 'Sem telefone'}</p>
+                    </div>
+                    <Badge className="bg-gold text-black">
+                      <Award className="w-3 h-3 mr-1" />
+                      {cliente.pontos_fidelidade || 0}
+                    </Badge>
                   </div>
-                  <Badge className="bg-gold text-black">
-                    <Award className="w-3 h-3 mr-1" />
-                    {cliente.pontos_fidelidade || 0}
-                  </Badge>
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                <div>
-                  <p className="text-xs text-gray-500">Endereço</p>
-                  <p className="text-sm text-gray-700">{cliente.endereco || 'Não informado'}</p>
-                </div>
-                {cliente.codigo_indicacao && (
+                </CardHeader>
+                <CardContent className="space-y-2">
                   <div>
-                    <p className="text-xs text-gray-500">Código de Indicação</p>
-                    <p className="text-sm font-mono text-gold font-semibold">{cliente.codigo_indicacao}</p>
+                    <p className="text-xs text-gray-500">Endereço</p>
+                    <p className="text-sm text-gray-700">{cliente.endereco || 'Não informado'}</p>
                   </div>
-                )}
-                {cliente.desconto_disponivel > 0 && (
-                  <Badge className="bg-green-600 text-white">
-                    {cliente.desconto_disponivel}% de desconto disponível
-                  </Badge>
-                )}
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+                  {cliente.codigo_indicacao && (
+                    <div>
+                      <p className="text-xs text-gray-500">Código de Indicação</p>
+                      <p className="text-sm font-mono text-gold font-semibold">{cliente.codigo_indicacao}</p>
+                    </div>
+                  )}
+                  {cliente.desconto_disponivel > 0 && (
+                    <Badge className="bg-green-600 text-white">
+                      {cliente.desconto_disponivel}% de desconto disponível
+                    </Badge>
+                  )}
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

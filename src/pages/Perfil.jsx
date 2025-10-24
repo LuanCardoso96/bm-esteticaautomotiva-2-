@@ -11,53 +11,18 @@ import { motion } from "framer-motion";
 
 import PerfilInfo from "../components/perfil/PerfilInfo";
 import CodigoIndicacao from "../components/perfil/CodigoIndicacao";
-
-// Mock data
-const mockUser = {
-  full_name: "Usuário Demo",
-  email: "demo@example.com"
-};
-
-const mockCliente = {
-  telefone: "(11) 99999-9999",
-  endereco: "Rua Exemplo, 123",
-  cidade: "São Paulo",
-  estado: "SP",
-  pontos_fidelidade: 150,
-  codigo_indicacao: "DEMO123",
-  desconto_disponivel: 10,
-  lgpd_consentimento: true
-};
-
-const mockHistorico = [
-  {
-    id: 1,
-    data_conclusao: new Date().toISOString(),
-    servicos_realizados: ["Lavagem Completa", "Polimento"],
-    valor_pago: 500,
-    pontos_ganhos: 50,
-    fotos_antes: [],
-    fotos_depois: []
-  }
-];
-
-const mockAgendamentos = [
-  {
-    id: 1,
-    data_agendamento: new Date(Date.now() + 86400000).toISOString(),
-    veiculo_modelo: "Honda Civic 2020",
-    servicos: [{ nome: "Lavagem Completa" }, { nome: "Polimento" }],
-    valor_total: 500,
-    status: "pendente"
-  }
-];
+import { useAuth } from "@/hooks/useAuth";
+import { getAgendamentosByUser } from "@/services/firebaseServices";
+import { doc, getDoc } from "firebase/firestore";
+import { db } from "@/firebase/config";
 
 export default function Perfil() {
-  const [user] = React.useState(mockUser);
-  const [cliente] = React.useState(mockCliente);
-  const [historico] = React.useState(mockHistorico);
-  const [agendamentos] = React.useState(mockAgendamentos);
+  const { user, isLoading } = useAuth();
+  const [cliente, setCliente] = React.useState(null);
+  const [historico, setHistorico] = React.useState([]);
+  const [agendamentos, setAgendamentos] = React.useState([]);
   const [expandedImage, setExpandedImage] = React.useState(null);
+  const [loadingData, setLoadingData] = React.useState(true);
 
   const statusColors = {
     pendente: "bg-yellow-500 text-black",
@@ -74,6 +39,103 @@ export default function Perfil() {
     concluido: "Concluído",
     cancelado: "Cancelado"
   };
+
+  React.useEffect(() => {
+    const fetchData = async () => {
+      if (!user?.uid) {
+        console.log("⚠️ Perfil: Usuário não está logado");
+        setLoadingData(false);
+        return;
+      }
+
+      console.log("🔍 Perfil: Buscando dados para usuário:", user.uid);
+
+      try {
+        // Buscar dados do cliente
+        const clienteRef = doc(db, 'cliente', user.uid);
+        const clienteDoc = await getDoc(clienteRef);
+        
+        if (clienteDoc.exists()) {
+          setCliente(clienteDoc.data());
+          console.log("✅ Perfil: Dados do cliente carregados");
+        } else {
+          console.log("⚠️ Perfil: Cliente não encontrado no Firestore");
+        }
+
+        // Buscar agendamentos do usuário
+        console.log("🔍 Perfil: Buscando agendamentos...");
+        const agendamentosResult = await getAgendamentosByUser(user.uid);
+        
+        console.log("📋 Perfil: Resultado da busca:", agendamentosResult);
+        
+        if (agendamentosResult.success) {
+          console.log(`✅ Perfil: ${agendamentosResult.data.length} agendamentos encontrados`);
+          
+          // Separar agendamentos futuros e histórico
+          const hoje = new Date();
+          hoje.setHours(0, 0, 0, 0);
+          const futuros = [];
+          const passados = [];
+          
+          agendamentosResult.data.forEach((agend, index) => {
+            console.log(`📅 Agendamento ${index + 1}:`, {
+              id: agend.id,
+              data: agend.data,
+              data_formatada: agend.data_formatada,
+              horario: agend.horario,
+              status: agend.status,
+              veiculo: agend.veiculo_modelo
+            });
+            
+            // Agendamentos futuros ou pendentes/confirmados/em andamento
+            if (agend.status !== 'concluido' && agend.status !== 'cancelado') {
+              futuros.push(agend);
+              console.log(`  ➡️ Adicionado aos agendamentos (status: ${agend.status})`);
+            } 
+            // Histórico: concluídos ou cancelados
+            else if (agend.status === 'concluido' || agend.status === 'cancelado') {
+              passados.push(agend);
+              console.log(`  ➡️ Adicionado ao histórico (status: ${agend.status})`);
+            }
+          });
+          
+          console.log(`📊 Total: ${futuros.length} agendamentos ativos, ${passados.length} no histórico`);
+          
+          setAgendamentos(futuros);
+          setHistorico(passados);
+        } else {
+          console.error("❌ Perfil: Erro ao buscar agendamentos:", agendamentosResult.error);
+        }
+      } catch (error) {
+        console.error("❌ Perfil: Erro ao buscar dados do perfil:", error);
+      } finally {
+        setLoadingData(false);
+      }
+    };
+
+    fetchData();
+  }, [user]);
+
+  if (isLoading || loadingData) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-800 via-blue-800 to-slate-800 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-gold mx-auto mb-4"></div>
+          <p className="text-white text-xl">Carregando perfil...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-800 via-blue-800 to-slate-800 flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-white text-xl">Você precisa estar logado para acessar esta página.</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-800 via-blue-800 to-slate-800 py-24 px-4 relative overflow-hidden">
@@ -247,7 +309,7 @@ export default function Perfil() {
                       <div className="flex justify-between items-start">
                         <CardTitle className="text-white text-lg font-bold flex items-center gap-2">
                           <Calendar className="w-5 h-5 text-blue-400" />
-                          {format(new Date(agendamento.data_agendamento), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
+                          {agendamento.data_formatada} às {agendamento.horario}
                         </CardTitle>
                         <Badge className={`${statusColors[agendamento.status]} font-bold px-3 py-1.5 shadow-lg`}>
                           {statusLabels[agendamento.status]}
@@ -257,9 +319,12 @@ export default function Perfil() {
                     <CardContent className="space-y-4 pt-6">
                       <div>
                         <p className="text-sm text-gray-300 font-medium mb-2">Veículo:</p>
-                        <p className="text-white font-semibold text-lg bg-slate-700/50 p-3 rounded-lg border border-white/10">
-                          {agendamento.veiculo_modelo}
-                        </p>
+                        <div className="text-white font-semibold text-lg bg-slate-700/50 p-3 rounded-lg border border-white/10">
+                          <p>{agendamento.veiculo_modelo}</p>
+                          {agendamento.veiculo_placa && (
+                            <p className="text-sm text-gray-300 mt-1">Placa: {agendamento.veiculo_placa}</p>
+                          )}
+                        </div>
                       </div>
                       <div>
                         <p className="text-sm text-gray-300 mb-3 font-semibold flex items-center gap-2">
@@ -275,9 +340,19 @@ export default function Perfil() {
                         </ul>
                       </div>
                       <div className="pt-4 border-t-2 border-white/10">
+                        {agendamento.desconto_aplicado > 0 && (
+                          <p className="text-sm text-gray-300 mb-2">
+                            Desconto: <span className="text-green-400 font-semibold">{agendamento.desconto_aplicado}%</span>
+                          </p>
+                        )}
                         <p className="text-gold font-bold text-2xl">
-                          Total: R$ {agendamento.valor_total?.toFixed(2)}
+                          Total: R$ {(agendamento.valor_final || agendamento.valor_total)?.toFixed(2)}
                         </p>
+                        {agendamento.carro_pronto && (
+                          <Badge className="bg-green-600 text-white mt-3 font-bold">
+                            ✓ Carro Pronto para Retirada!
+                          </Badge>
+                        )}
                       </div>
                     </CardContent>
                   </Card>

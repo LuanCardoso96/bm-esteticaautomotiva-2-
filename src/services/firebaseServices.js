@@ -49,18 +49,26 @@ export const getAgendamentosByUser = async (userId) => {
   try {
     const q = query(
       collection(db, 'agendamento'), 
-      where('cliente_uid', '==', userId),
-      orderBy('created_at', 'desc')
+      where('cliente_uid', '==', userId)
     );
     const querySnapshot = await getDocs(q);
     const agendamentos = [];
     querySnapshot.forEach((doc) => {
       agendamentos.push({ id: doc.id, ...doc.data() });
     });
+    
+    // Ordenar manualmente por created_at (mais recente primeiro)
+    agendamentos.sort((a, b) => {
+      const dateA = a.created_at?.toDate?.() || new Date(0);
+      const dateB = b.created_at?.toDate?.() || new Date(0);
+      return dateB - dateA;
+    });
+    
+    console.log(`✅ Encontrados ${agendamentos.length} agendamentos para o usuário ${userId}`);
     return { success: true, data: agendamentos };
   } catch (error) {
-    console.error("Erro ao buscar agendamentos do usuário:", error);
-    return { success: false, error: error.message };
+    console.error("❌ Erro ao buscar agendamentos do usuário:", error);
+    return { success: false, error: error.message, data: [] };
   }
 };
 
